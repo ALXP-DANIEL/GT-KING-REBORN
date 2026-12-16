@@ -32,6 +32,9 @@ case "$CMD" in
     else
       echo "[3/3] Note: $DTS_DST does not exist yet — run 'repo sync' then re-run 'setup' to copy DTS files."
     fi
+    if [ "${WITH_GOOGLETV:-false}" = "true" ]; then
+      bash "$ROOT/scripts/fetch-googletv.sh"
+    fi
     ;;
 
   patch-bl)

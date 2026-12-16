@@ -1,5 +1,6 @@
-# Proprietary Google TV APKs (extracted locally from MindTheGapps-17.0.0-arm64-ATV-gtv)
+# Proprietary Google TV APKs (auto-fetched via scripts/fetch-googletv.sh)
 device/beelink/galilei_b922/googletv/prebuilt/*.apk
+.cache/
 
 # OS / Python / build noise
 .DS_Store
