@@ -1,6 +1,7 @@
-# Proprietary Google TV APKs & RRO overlays (auto-fetched via scripts/fetch-googletv.sh)
+# Proprietary Google TV APKs, framework jar & RRO overlays (auto-fetched via scripts/fetch-googletv.sh)
 device/beelink/galilei_b922/googletv/prebuilt/*.apk
 device/beelink/galilei_b922/googletv/prebuilt/overlay/*.apk
+device/beelink/galilei_b922/googletv/prebuilt/framework/*.jar
 .cache/
 
 # OS / Python / build noise

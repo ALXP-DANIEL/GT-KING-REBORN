@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Fetch & extract pure Google TV ("Amati") prebuilt APKs and Settings RRO overlays
-# from the latest MindTheGapps 17.0.0 arm64 ATV-gtv GitHub release.
+# Fetch & extract pure Google TV ("Amati") prebuilt APKs, tvsystem framework jar,
+# Settings RRO overlays, and Amati XMLs from the latest MindTheGapps 17.0.0 arm64 ATV-gtv release.
 #
 # Usage:
 #   bash scripts/fetch-googletv.sh
@@ -15,13 +15,19 @@ CACHE_DIR="${CACHE_DIR:-$ROOT/.cache/googletv}"
 if [ -f "$GTV/prebuilt/TVLauncherXPrebuilt.apk" ] && \
    [ -f "$GTV/prebuilt/TVDreamXPrebuilt.apk" ] && \
    [ -f "$GTV/prebuilt/LatinIMEGoogleTvPrebuilt.apk" ] && \
+   [ -f "$GTV/prebuilt/AtvAxel.apk" ] && \
+   [ -f "$GTV/prebuilt/TvContextAgenticServices.apk" ] && \
+   [ -f "$GTV/prebuilt/GooglePartnerSetup.apk" ] && \
+   [ -f "$GTV/prebuilt/KidsGmsCorePrebuiltTv.apk" ] && \
+   [ -f "$GTV/prebuilt/framework/com.android.libraries.tv.tvsystem.jar" ] && \
    [ -f "$GTV/prebuilt/overlay/TvSettingsGoogleResOverlay.apk" ] && \
    [ "${FORCE:-0}" != "1" ]; then
-  echo "[googletv] Prebuilt APKs and overlays already present in $GTV/prebuilt (set FORCE=1 to re-fetch)."
+  echo "[googletv] All Google TV prebuilts already present in $GTV/prebuilt (set FORCE=1 to re-fetch)."
   exit 0
 fi
 
-mkdir -p "$CACHE_DIR" "$GTV/prebuilt/overlay" "$GTV/permissions" "$GTV/sysconfig" "$GTV/default-permissions"
+mkdir -p "$CACHE_DIR" "$GTV/prebuilt/overlay" "$GTV/prebuilt/framework" \
+         "$GTV/permissions" "$GTV/sysconfig" "$GTV/default-permissions"
 
 echo "[googletv] Querying latest MindTheGapps/17.0.0-arm64-ATV release..."
 read -r ZIP_NAME ZIP_URL SHA_URL < <(
@@ -52,12 +58,20 @@ if [ -n "$SHA_URL" ]; then
   (cd "$CACHE_DIR" && (sha256sum -c "$ZIP_NAME.sha256sum" 2>/dev/null || shasum -a 256 -c "$ZIP_NAME.sha256sum"))
 fi
 
-echo "[googletv] Extracting TVLauncherX, TVDreamX, Gboard TV, RRO overlays, and Amati XMLs..."
+echo "[googletv] Extracting Google TV apps, tvsystem framework, RRO overlays, and Amati XMLs..."
 unzip -qo -j "$ZIP_PATH" \
   system/product/priv-app/TVLauncherXPrebuilt/TVLauncherXPrebuilt.apk \
   system/product/priv-app/TVDreamXPrebuilt/TVDreamXPrebuilt.apk \
+  system/product/priv-app/AtvAxel/AtvAxel.apk \
+  system/product/priv-app/TvContextAgenticServices/TvContextAgenticServices.apk \
+  system/product/priv-app/PrebuiltGmsCorePano/m/independent/KidsGmsCorePrebuiltTv.apk \
   system/product/app/LatinIMEGoogleTvPrebuilt/LatinIMEGoogleTvPrebuilt.apk \
+  system/system_ext/priv-app/GooglePartnerSetup/GooglePartnerSetup.apk \
   -d "$GTV/prebuilt"
+
+unzip -qo -j "$ZIP_PATH" \
+  system/system_ext/framework/com.android.libraries.tv.tvsystem.jar \
+  -d "$GTV/prebuilt/framework"
 
 unzip -qo -j "$ZIP_PATH" \
   system/product/overlay/ConnectivityOverlayTV.apk \
@@ -71,6 +85,7 @@ unzip -qo -j "$ZIP_PATH" \
 
 unzip -qo -j "$ZIP_PATH" \
   system/product/etc/permissions/privapp-permissions-atv-amati-product.xml \
+  system/system_ext/etc/permissions/com.android.libraries.tv.tvsystem.xml \
   -d "$GTV/permissions"
 
 unzip -qo -j "$ZIP_PATH" \
@@ -82,4 +97,4 @@ unzip -qo -j "$ZIP_PATH" \
   -d "$GTV/default-permissions"
 
 echo "[googletv] Done:"
-ls -lh "$GTV/prebuilt/"*.apk "$GTV/prebuilt/overlay/"*.apk
+ls -lh "$GTV/prebuilt/"*.apk "$GTV/prebuilt/framework/"*.jar "$GTV/prebuilt/overlay/"*.apk

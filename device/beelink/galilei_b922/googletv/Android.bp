@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // Prebuilt Google TV ("Amati") apps extracted from
-// MindTheGapps-17.0.0-arm64-ATV-gtv-20261209_055924.zip
+// MindTheGapps-17.0.0-arm64-ATV-gtv via scripts/fetch-googletv.sh
 //
 
 android_app_import {
@@ -38,6 +38,28 @@ android_app_import {
 }
 
 android_app_import {
+    name: "AtvAxel",
+    apk: "prebuilt/AtvAxel.apk",
+    presigned: true,
+    privileged: true,
+    product_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+android_app_import {
+    name: "TvContextAgenticServices",
+    apk: "prebuilt/TvContextAgenticServices.apk",
+    presigned: true,
+    privileged: true,
+    product_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+android_app_import {
     name: "LatinIMEGoogleTvPrebuilt",
     apk: "prebuilt/LatinIMEGoogleTvPrebuilt.apk",
     presigned: true,
@@ -46,6 +68,17 @@ android_app_import {
         "LatinIME",
         "LeanbackIME",
     ],
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+android_app_import {
+    name: "GooglePartnerSetup",
+    apk: "prebuilt/GooglePartnerSetup.apk",
+    presigned: true,
+    privileged: true,
+    system_ext_specific: true,
     dex_preopt: {
         enabled: false,
     },
