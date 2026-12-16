@@ -1,0 +1,4 @@
+filegroup {
+    name: "vnd_galilei_b922.txt",
+    srcs: ["vnd_galilei_b922.txt"],
+}

@@ -1,0 +1,8 @@
+## All blobs from this list, unless pinned and noted as otherwise,
+## are from adt3-user 13 TTT1.230205.001 9565391 release-keys.
+
+## Graphics-g12b - Mali-G52 (gondul_ion / bifrost r32p1+)
+vendor/lib/egl/libGLES_mali.so;SYMLINK=vendor/lib/hw/vulkan.amlogic.so|4edfa22b7fad3206be6534eab0215d4c1fcefa41
+
+## Graphics-common
+vendor/lib/arm.graphics-V1-ndk_platform.so

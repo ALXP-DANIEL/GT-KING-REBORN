@@ -1,0 +1,11 @@
+# Firmware
+
+# B922 stock DDR4 bootloader patched with bl33 chain-load hook
+# (generated via scripts/patch-b922-bl33-env.py)
+bootloader.img
+
+# Second-stage LineageOS u-boot built from hardware/amlogic/u-boot
+bl33.img
+
+# Raw image with BCB set to `boot-recovery`
+misc.img

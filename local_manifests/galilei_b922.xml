@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <remote name="gitlab" fetch="https://gitlab.com/" />
+
+  <!-- LineageOS 24.0 Amlogic G12 common & kernel-5.15 stack -->
+  <project name="LineageOS/android_device_amlogic_common" path="device/amlogic/common" remote="github" revision="lineage-24.0" />
+  <project name="LineageOS/android_device_amlogic_g12-common" path="device/amlogic/g12-common" remote="github" revision="lineage-24.0" />
+
+  <project name="LineageOS/android_hardware_amlogic_u-boot" path="hardware/amlogic/u-boot" remote="github" revision="lineage-24.0" />
+  <project name="LineageOS/android_hardware_amlogic_u-boot_build" path="hardware/amlogic/u-boot_build" remote="github" revision="lineage-24.0" />
+
+  <project name="LineageOS/android_kernel_amlogic_kernel-5.15" path="kernel/platform/kernel-5.15/vendor/amlogic/kernel" remote="github" revision="lineage-24.0" />
+  <project name="LineageOS/android_kernel_amlogic_common_drivers" path="kernel/platform/kernel-5.15/vendor/amlogic/common_drivers" remote="github" revision="lineage-24.0" />
+  <project name="LineageOS/android_kernel_amlogic_gpu-modules" path="kernel/platform/kernel-5.15/vendor/amlogic/gpu-modules" remote="github" revision="lineage-24.0" />
+  <project name="LineageOS/android_kernel_amlogic_media-modules" path="kernel/platform/kernel-5.15/vendor/amlogic/media-modules" remote="github" revision="lineage-24.0" />
+  <project name="LineageOS/android_kernel_amlogic_dhd-driver" path="kernel/platform/kernel-5.15/vendor/amlogic/dhd-driver" remote="github" revision="lineage-24.0" />
+  <project name="LineageOS/android_kernel_amlogic_bt-modules" path="kernel/platform/kernel-5.15/vendor/amlogic/bt-modules" remote="github" revision="lineage-24.0" />
+
+  <!-- MindTheGapps 17.0 ATV (Android 17 / cinnamonbun) for WITH_GOOGLETV=true -->
+  <project name="MindTheGapps/vendor_gapps_tv" path="vendor/gapps_tv" remote="gitlab" revision="cinnamonbun" />
+</manifest>
