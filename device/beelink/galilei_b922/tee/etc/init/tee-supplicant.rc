@@ -1,0 +1,20 @@
+on init
+    chmod 0660 /dev/tee0
+    chmod 0660 /dev/teepriv0
+    chown system system /dev/tee0
+    chown system system /dev/teepriv0
+    mkdir /mnt/vendor/tee 0700 system system
+    start tee_supplicant
+
+on post-fs
+    restorecon_recursive /mnt/vendor/tee
+
+on property:vold.post_fs_data_done=1
+    start tee_supplicant
+
+service tee_supplicant /vendor/bin/tee-supplicant
+    oneshot
+    class core
+    user root
+    group system
+    seclabel u:r:tee:s0

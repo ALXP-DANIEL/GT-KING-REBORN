@@ -32,8 +32,9 @@ PRODUCT_COPY_FILES += \
 ## Platform
 TARGET_AMLOGIC_SOC := g12b
 
-## TEE
-TARGET_HAS_TEE := false
+## TEE (B922 stock OP-TEE + Widevine L1 shims)
+TARGET_HAS_TEE := true
+include $(LOCAL_PATH)/tee/tee.mk
 
 ## Soong Namespaces
 PRODUCT_SOONG_NAMESPACES += \

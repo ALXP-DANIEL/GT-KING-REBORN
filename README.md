@@ -12,7 +12,7 @@ Bring-up for **LineageOS 24.0 (Android 17 Google TV)** on the **Beelink GT-King 
 | Ethernet PHY | RTL8211F RGMII — Rev A (`mc_val=0x1621`, `rx_delay=0`) & Rev B (`mc_val=0x1629`, `rx_delay=1`) |
 | Audio | HDMI / S-PDIF / 3.5 mm L-PCM (`i2s2hdmi = <1>` on `aml_tdmb`) |
 | GPU / Kernel | Mali-G52 Bifrost (`r47p0`) on **Amlogic kernel-5.15** |
-| DRM | Widevine **L3** + ClearKey (`TARGET_HAS_TEE := false`) |
+| DRM | Widevine **L1** (stock `B922` OP-TEE + `g12-common` DRM shims; falls back to L3 if factory keys are absent) + ClearKey (`TARGET_HAS_TEE := true`) |
 | Integrity | Built-in **Spoofing Hub** (Evolution X PIF + TrickyStore + broken-TEE `keystore2` software fallback + TV Settings UI) |
 
 ## Layout
