@@ -1,6 +1,6 @@
 # Beelink GT-King (`B922` / `P0`) — LineageOS 24.0 (Android 17 Google TV, kernel 5.15)
 
-Bring-up for **LineageOS 24.0 (Android 17 TV)** on the **Beelink GT-King `B922` (`P0` DDR4)** hardware revision using `LineageOS/android_device_amlogic_g12-common`, Amlogic **kernel-5.15** (Kleaf Bazel), and an optional one-command **pure Google TV ("Amati")** baker.
+Bring-up for **LineageOS 24.0 (Android 17 Google TV)** on the **Beelink GT-King `B922` (`P0` DDR4)** hardware revision using `LineageOS/android_device_amlogic_g12-common`, Amlogic **kernel-5.15** (Kleaf Bazel), built-in **pure Google TV ("Amati")**, and the **Evolution X Spoofing Hub** (PIF + TrickyStore + broken-TEE software fallback).
 
 ## Hardware (`B922` / `P0`)
 
@@ -49,11 +49,7 @@ TOP=~/android/lineage-24.0 BL_IN=/path/to/b922-bootloader.PARTITION \
 Also place the second-stage LineageOS u-boot (`bl33.img`) and `misc.img` in `vendor/beelink/galilei_b922/radio/`, and run `extract-files.py` for the G12B Mali-G52 userspace blobs.
 
 ### 3. Build
-- **Pure Google TV (`WITH_GOOGLETV=true`):**
-  ```bash
-  TOP=~/android/lineage-24.0 WITH_GOOGLETV=true bash /path/to/GT-KING-REBORN/scripts/build-b922.sh build
-  ```
-- **Plain LineageOS ATV (no GApps, good for initial hardware bring-up):**
+- **Build ROM (Google TV + Spoofing Hub included by default):**
   ```bash
   TOP=~/android/lineage-24.0 bash /path/to/GT-KING-REBORN/scripts/build-b922.sh build
   ```
