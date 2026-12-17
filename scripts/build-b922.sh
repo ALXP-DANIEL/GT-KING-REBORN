@@ -20,9 +20,10 @@ case "$CMD" in
     echo "[1/3] Installed local manifest: $TOP/.repo/local_manifests/galilei_b922.xml"
 
     mkdir -p "$TOP/device/beelink" "$TOP/kernel/platform/kernel-5.15/vendor/beelink"
-    ln -sfn "$ROOT/device/beelink/galilei_b922" "$TOP/device/beelink/galilei_b922"
-    ln -sfn "$ROOT/kernel/beelink/galilei_b922-build" "$TOP/kernel/platform/kernel-5.15/vendor/beelink/galilei_b922-build"
-    echo "[2/3] Linked device tree and kernel-5.15 Kleaf build dir."
+    rm -rf "$TOP/device/beelink/galilei_b922" "$TOP/kernel/platform/kernel-5.15/vendor/beelink/galilei_b922-build"
+    cp -a "$ROOT/device/beelink/galilei_b922" "$TOP/device/beelink/galilei_b922"
+    cp -a "$ROOT/kernel/beelink/galilei_b922-build" "$TOP/kernel/platform/kernel-5.15/vendor/beelink/galilei_b922-build"
+    echo "[2/3] Installed device tree and kernel-5.15 Kleaf build dir (real copies, not symlinks)."
 
     DTS_DST="$TOP/kernel/platform/kernel-5.15/vendor/amlogic/common_drivers/arch/arm64/boot/dts/amlogic"
     if [ -d "$DTS_DST" ]; then

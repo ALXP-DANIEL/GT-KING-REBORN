@@ -121,7 +121,7 @@ for root, _, files in sorted(os.walk(sys_root)):
         else:
             # Everything else (overlays, XMLs, gapps.rc, tvsystem.jar, nested KidsGmsCorePrebuiltTv.apk)
             dst_sub = "/".join(sub)
-            copy_files.append(f"$(LOCAL_PATH)/googletv/prebuilt/{rel_from_pre}:{out_var}/{dst_sub}")
+            copy_files.append(f"device/beelink/galilei_b922/googletv/prebuilt/{rel_from_pre}:{out_var}/{dst_sub}")
 
 (pre / "Android.bp").write_text("\n".join(bp_blocks))
 

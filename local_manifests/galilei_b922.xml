@@ -3,8 +3,11 @@
   <!-- LineageOS 24.0 Amlogic G12 common & kernel-5.15 stack -->
   <project name="LineageOS/android_device_amlogic_common" path="device/amlogic/common" remote="github" revision="lineage-24.0" />
   <project name="LineageOS/android_device_amlogic_g12-common" path="device/amlogic/g12-common" remote="github" revision="lineage-24.0" />
-  <project name="TheMuppets/proprietary_vendor_amlogic_g12-common" path="vendor/amlogic/g12-common" remote="github" revision="lineage-24.0" />
+  <project name="LineageOS/android_device_amlogic_sepolicy" path="device/amlogic/sepolicy" remote="github" revision="lineage-24.0" />
 
+  <project name="LineageOS/android_hardware_amlogic_tools_dtbtool" path="hardware/amlogic/tools/dtbtool" remote="github" revision="lineage-24.0" />
+  <project name="LineageOS/android_hardware_amlogic_tools_imagepacker" path="hardware/amlogic/tools/imagepacker" remote="github" revision="lineage-24.0" />
+  <project name="LineageOS/android_hardware_amlogic_tools_respacker" path="hardware/amlogic/tools/respacker" remote="github" revision="lineage-24.0" />
   <project name="LineageOS/android_hardware_amlogic_u-boot" path="hardware/amlogic/u-boot" remote="github" revision="lineage-24.0" />
   <project name="LineageOS/android_hardware_amlogic_u-boot_build" path="hardware/amlogic/u-boot_build" remote="github" revision="lineage-24.0" />
 
