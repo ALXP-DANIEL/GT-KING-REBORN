@@ -1,0 +1,6 @@
+# KernelSU-Next Kconfig fragment for Amlogic GKI 5.15 (galilei_b922)
+CONFIG_KSU=y
+CONFIG_KPROBES=y
+CONFIG_HAVE_KPROBES=y
+CONFIG_KPROBE_EVENTS=y
+CONFIG_OVERLAY_FS=y

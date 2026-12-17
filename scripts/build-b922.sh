@@ -35,6 +35,9 @@ case "$CMD" in
     if [ "${WITH_GOOGLETV:-false}" = "true" ]; then
       bash "$ROOT/scripts/fetch-googletv.sh"
     fi
+    if [ "${WITH_KSU:-false}" = "true" ]; then
+      TOP="$TOP" bash "$ROOT/scripts/setup-ksu-next.sh"
+    fi
     ;;
 
   patch-bl)

@@ -11,6 +11,10 @@ DEFCONFIG=amlogic_gki_defconfig
 
 function pre_defconfig_cmds() {
 	KCONFIG_DEFCONFIG=${KERNEL_DIR}/arch/arm64/configs/${DEFCONFIG}
+	EXTRA_FRAGS=""
+	if [ -f "${ROOT_DIR}/${KERNEL_DIR}/drivers/kernelsu/Kconfig" ]; then
+		EXTRA_FRAGS="${ROOT_DIR}/${KERNEL_DIR}/../../beelink/galilei_b922-build/ksu.fragment"
+	fi
 	KCONFIG_CONFIG=${KCONFIG_DEFCONFIG} ${ROOT_DIR}/${KERNEL_DIR}/scripts/kconfig/merge_config.sh -m -r \
 			${ROOT_DIR}/${KERNEL_DIR}/arch/arm64/configs/gki_defconfig \
 			${ROOT_DIR}/${KERNEL_DIR}/../common_drivers/arch/arm64/configs/amlogic_gki.fragment \
@@ -18,7 +22,8 @@ function pre_defconfig_cmds() {
 			${ROOT_DIR}/${KERNEL_DIR}/../common_drivers/arch/arm64/configs/amlogic_gki.debug \
 			${ROOT_DIR}/${KERNEL_DIR}/../common_drivers/arch/arm64/configs/amlogic_upgrade_u.defconfig \
 			${ROOT_DIR}/${KERNEL_DIR}/../common_drivers/arch/arm64/configs/amlogic_common.defconfig \
-			${ROOT_DIR}/${KERNEL_DIR}/../common_drivers/arch/arm64/configs/amlogic_g12.fragment
+			${ROOT_DIR}/${KERNEL_DIR}/../common_drivers/arch/arm64/configs/amlogic_g12.fragment \
+			${EXTRA_FRAGS}
 }
 export -f pre_defconfig_cmds
 PRE_DEFCONFIG_CMDS=pre_defconfig_cmds
