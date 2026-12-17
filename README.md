@@ -13,13 +13,16 @@ Bring-up for **LineageOS 24.0 (Android 17 TV)** on the **Beelink GT-King `B922` 
 | Audio | HDMI / S-PDIF / 3.5 mm L-PCM (`i2s2hdmi = <1>` on `aml_tdmb`) |
 | GPU / Kernel | Mali-G52 Bifrost (`r47p0`) on **Amlogic kernel-5.15** |
 | DRM | Widevine **L3** + ClearKey (`TARGET_HAS_TEE := false`) |
+| Integrity | Built-in **Spoofing Hub** (Evolution X PIF + TrickyStore + broken-TEE `keystore2` software fallback + TV Settings UI) |
 
 ## Layout
 
 - `device/beelink/galilei_b922/` — LineageOS 24.0 device tree (`BoardConfig.mk`, `device.mk`, `lineage_galilei_b922.mk`, `vendor.prop`, `extract-files.py`, `build/tasks/factory.mk`, `bluetooth/`, `remote/`, `keylayout/`, `factory/`, `firmware/`, `googletv/`)
 - `kernel/beelink/galilei_b922-build/` — Kleaf Bazel build config for `kernel-5.15` (`BUILD.bazel`, `build.config.galilei_b922`, `modules.bzl`) + `dts/g12b_s922x_galilei_b922_{common.dtsi,a.dts,b.dts}`
 - `local_manifests/galilei_b922.xml` — Repo local manifest for `lineage-24.0` Amlogic G12 + `kernel-5.15` repos
+- `patches/spoofing-hub/` — Evolution X Spoofing Hub patches (`keystore2`, `bionic`, `frameworks/base`, `sepolicy`, `TvSettings`)
 - `scripts/`
+  - `apply-spoofing-hub.sh` — Idempotently applies all Spoofing Hub patches onto `lineage-24.0`
   - `build-b922.sh` — Setup, bootloader patching, build, and multi-DTB helper
   - `fetch-googletv.sh` — Auto-fetches, SHA-256 verifies, and bakes the entire `MindTheGapps-17.0.0-arm64-ATV-gtv` zip (Google TV Home `TVLauncherX`, Ambient Mode `TVDreamX`, Gboard TV, Play Store, GmsCore, Assistant, Setup Wizard, `tvsystem.jar`, Amati XMLs, and all 7 Google TV Settings RRO overlays)
   - `patch-b922-bl33-env.py` + `hook.py` — Patches the 130-byte `bl33` chain-load hook into the 147-byte default `preboot=` of `B922` `bootloader.PARTITION` (17 bytes slack)
@@ -33,9 +36,9 @@ mkdir -p ~/android/lineage-24.0 && cd ~/android/lineage-24.0
 repo init -u https://github.com/LineageOS/android.git -b lineage-24.0 --depth=1 --git-lfs
 TOP=~/android/lineage-24.0 bash /path/to/GT-KING-REBORN/scripts/build-b922.sh setup
 repo sync -c -j$(nproc) --force-sync --no-clone-bundle --no-tags
-# Re-run setup after sync to copy the B922 Rev A/B 5.15 DTS files into common_drivers
-# (add WITH_GOOGLETV=true to auto-fetch and bake pure Google TV)
-TOP=~/android/lineage-24.0 WITH_GOOGLETV=true bash /path/to/GT-KING-REBORN/scripts/build-b922.sh setup
+# Re-run setup after sync to copy the B922 Rev A/B 5.15 DTS files, fetch Google TV GApps,
+# and apply the built-in Spoofing Hub patches
+TOP=~/android/lineage-24.0 bash /path/to/GT-KING-REBORN/scripts/build-b922.sh setup
 ```
 
 ### 2. Patch the `B922` DDR4 bootloader
@@ -72,3 +75,4 @@ Also place the second-stage LineageOS u-boot (`bl33.img`) and `misc.img` in `ven
 - **LineageOS** & Amlogic `g12-common` / `radxa02pro` maintainers
 - **MKmajster** (`MKmajster/gt-king-android-tv`) for GT-King IR tables, `i2s2hdmi` audio fix, and BL33 chain-load hook research
 - **MindTheGapps** for Android 17 `ATV-gtv` packages
+- **Evolution X** (and AxionOS / crDroid) for the Play Integrity Fix, TrickyStore, and `keystore2` broken-TEE fallback stack

@@ -1,0 +1,28 @@
+From 112f7e00722cf5c01285b2818ed67b2eb7e117fb Mon Sep 17 00:00:00 2001
+From: NullCode1337 <nullcode@lineageos.org>
+Date: Mon, 14 Dec 2026 22:57:09 +0600
+Subject: [PATCH 3/3] sepolicy: Add prop to make TrickyStore and PIF optional
+ [2/5]
+
+Label ro.evolution.spoof.pif and ro.evolution.spoof.trickystore as exported_config_prop so device trees can override them from any partition.
+
+Change-Id: Ie8f0af233d0c51020132c86c4322a6b72d4f41aa
+---
+ common/private/property_contexts | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/common/private/property_contexts b/common/private/property_contexts
+index b0ea90e..6ab6b75 100644
+--- a/common/private/property_contexts
++++ b/common/private/property_contexts
+@@ -58,3 +58,7 @@ vendor.usb.uvc.payload_transfer_size   u:object_r:usb_uvc_config_prop:s0
+ 
+ # Play Integrity staging props read by bionic in DroidGuard
+ persist.sys.pif.                       u:object_r:pif_prop:s0
++
++# Spoofing defaults (device tree overridable)
++ro.evolution.spoof.pif                 u:object_r:exported_config_prop:s0 exact bool
++ro.evolution.spoof.trickystore         u:object_r:exported_config_prop:s0 exact bool
+-- 
+2.43.0
+

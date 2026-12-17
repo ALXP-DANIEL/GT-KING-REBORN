@@ -1,0 +1,87 @@
+From 5070551d268402759ab614fdec320c16a11f3606 Mon Sep 17 00:00:00 2001
+From: Joey <joey@evolution-x.org>
+Date: Tue, 29 Sep 2026 07:51:04 +0000
+Subject: [PATCH 1/3] sepolicy: Label the Play Integrity staging props
+
+The persist.sys.pif.* props that AxSpoofManager stages for bionic fell
+under the persist.sys. prefix, which is system_prop and readable by
+every domain. bionic hides them from app processes other than DroidGuard,
+but that only covers reads that go through libc, so anything that maps
+the property area directly could still see the staged identity.
+
+Give them their own type. pif_prop is a system internal property,
+written by system_server, which stages the values and reads them back
+to skip rewrites, and read by gmscore_app, the domain DroidGuard runs
+in. gmscore_app is a coredomain, so the system_internal_prop neverallow
+for other domains is not affected. Every other domain, including
+regular apps, loses read access to the props.
+
+The prefix entry has no exact match, so it covers all the staging props
+under persist.sys.pif. and takes precedence over the persist.sys.
+prefix. Debug builds get read access for shell so the staged values can
+be checked with getprop; user builds do not.
+
+Change-Id: I8233960e21bd8b6b8772ba027e36bba19bdf3e9d
+---
+ common/private/gmscore_app.te    | 3 +++
+ common/private/property.te       | 3 +++
+ common/private/property_contexts | 3 +++
+ common/private/shell.te          | 3 +++
+ common/private/system_server.te  | 3 +++
+ 5 files changed, 15 insertions(+)
+ create mode 100644 common/private/gmscore_app.te
+
+diff --git a/common/private/gmscore_app.te b/common/private/gmscore_app.te
+new file mode 100644
+index 0000000..514f30f
+--- /dev/null
++++ b/common/private/gmscore_app.te
+@@ -0,0 +1,3 @@
++
++# DroidGuard reads the staged Play Integrity props through bionic
++get_prop(gmscore_app, pif_prop)
+diff --git a/common/private/property.te b/common/private/property.te
+index 1829933..b18b5e2 100644
+--- a/common/private/property.te
++++ b/common/private/property.te
+@@ -10,3 +10,6 @@ system_internal_prop(custom_version_prop)
+ 
+ # Recovery update
+ system_internal_prop(recovery_update_prop)
++
++# Play Integrity staging props, served to DroidGuard by bionic
++system_internal_prop(pif_prop)
+diff --git a/common/private/property_contexts b/common/private/property_contexts
+index 5bb6dd7..b0ea90e 100644
+--- a/common/private/property_contexts
++++ b/common/private/property_contexts
+@@ -55,3 +55,6 @@ persist.sysui.disable_mirroring_confirmation_dialog u:object_r:hdmi_config_prop:
+ # USB
+ ro.usb.uvc.disable_video_encode_flag   u:object_r:usb_uvc_config_prop:s0
+ vendor.usb.uvc.payload_transfer_size   u:object_r:usb_uvc_config_prop:s0
++
++# Play Integrity staging props read by bionic in DroidGuard
++persist.sys.pif.                       u:object_r:pif_prop:s0
+diff --git a/common/private/shell.te b/common/private/shell.te
+index 680ff78..f88405f 100644
+--- a/common/private/shell.te
++++ b/common/private/shell.te
+@@ -1 +1,4 @@
+ get_prop(shell, custom_version_prop)
++
++# Let debug builds inspect the staged Play Integrity props
++userdebug_or_eng(`get_prop(shell, pif_prop)')
+diff --git a/common/private/system_server.te b/common/private/system_server.te
+index 9d38903..450b16f 100644
+--- a/common/private/system_server.te
++++ b/common/private/system_server.te
+@@ -14,3 +14,6 @@ get_prop(system_server, camera2_extensions_prop)
+ 
+ # Let system server toggle xtra-daemon
+ set_prop(system_server, xtra_control_prop)
++
++# Stage the Play Integrity props that bionic serves to DroidGuard
++set_prop(system_server, pif_prop)
+-- 
+2.43.0
+

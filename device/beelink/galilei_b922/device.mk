@@ -53,10 +53,8 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/firmware/wifi/nvram_ap6398s.txt:$(WIFI_FIRMWARE_OUT_PATH)/nvram_ap6398s.txt
 include hardware/broadcom/wlan/bcmdhd/firmware/wifi.mk
 
-## Optional Google TV (MindTheGapps 17.0 ATV + Google TV Home / Ambient Mode)
-ifeq ($(WITH_GOOGLETV),true)
+## Google TV (MindTheGapps 17.0 ATV + Google TV Home / Ambient Mode)
 $(call inherit-product, $(LOCAL_PATH)/googletv/googletv.mk)
-endif
 
 ## Inherit from the common tree product makefile
 $(call inherit-product, device/amlogic/g12-common/g12.mk)

@@ -1,0 +1,464 @@
+From 95c190179096f2392b3312fe265e1ca2d3d34e3e Mon Sep 17 00:00:00 2001
+From: MUHAMMAD ALIF DANIEL BIN MOHD HAIRUL HEZZELIN
+ <alifdaniel.personalspace@gmail.com>
+Date: Thu, 17 Dec 2026 02:31:25 +0000
+Subject: [PATCH] TvSettings: Add Android TV Spoofing Hub UI
+
+Change-Id: I05e03ced6991223fc7027292cec7724b91683cb3
+---
+ Settings/res/values/spoofing_hub_strings.xml  |  39 +++
+ Settings/res/xml/device.xml                   |   7 +
+ Settings/res/xml/device_two_panel.xml         |   7 +
+ Settings/res/xml/device_vendor.xml            |   7 +
+ Settings/res/xml/device_x.xml                 |   7 +
+ Settings/res/xml/spoofing_hub.xml             |  62 +++++
+ .../settings/system/SpoofingHubFragment.java  | 250 ++++++++++++++++++
+ 7 files changed, 379 insertions(+)
+ create mode 100644 Settings/res/values/spoofing_hub_strings.xml
+ create mode 100644 Settings/res/xml/spoofing_hub.xml
+ create mode 100644 Settings/src/com/android/tv/settings/system/SpoofingHubFragment.java
+
+diff --git a/Settings/res/values/spoofing_hub_strings.xml b/Settings/res/values/spoofing_hub_strings.xml
+new file mode 100644
+index 0000000..d611dfd
+--- /dev/null
++++ b/Settings/res/values/spoofing_hub_strings.xml
+@@ -0,0 +1,39 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="spoofing_hub_title">Spoofing Hub</string>
++    <string name="spoofing_hub_summary">Play Integrity, TrickyStore, and device spoofing</string>
++
++    <string name="spoofing_integrity_category">Integrity</string>
++    <string name="spoofing_trickystore_title">TrickyStore</string>
++    <string name="spoofing_trickystore_summary">Hardware attestation &amp; keybox spoofing</string>
++    <string name="spoofing_pif_title">Play Integrity Fix (PIF)</string>
++    <string name="spoofing_pif_summary">Spoof certified build properties for DroidGuard</string>
++    <string name="spoofing_keybox_import_title">Import Keybox (XML)</string>
++    <string name="spoofing_keybox_loaded">Keybox loaded (select to replace)</string>
++    <string name="spoofing_keybox_not_loaded">No keybox loaded (select to import XML)</string>
++    <string name="spoofing_pif_import_title">Import PIF Config (JSON)</string>
++    <string name="spoofing_pif_not_loaded">Default PIF active (select to import JSON)</string>
++
++    <string name="spoofing_identity_category">Device Identity &amp; Apps</string>
++    <string name="spoofing_pixel_props_title">Pixel Props</string>
++    <string name="spoofing_pixel_props_summary">Spoof Google apps as certified Pixel devices</string>
++    <string name="spoofing_per_app_title">Per-App Device Spoofing</string>
++    <string name="spoofing_per_app_summary">Apply custom per-app / game device profiles</string>
++    <string name="spoofing_tensor_title">Tensor Features</string>
++    <string name="spoofing_tensor_summary">Expose Pixel Tensor system features to target apps</string>
++    <string name="spoofing_photos_title">Google Photos Spoof</string>
++    <string name="spoofing_photos_summary">Spoof Pixel XL for unlimited photo backup</string>
++    <string name="spoofing_snapchat_title">Snapchat Spoof</string>
++    <string name="spoofing_snapchat_summary">Spoof device identity for Snapchat</string>
++
++    <string name="spoofing_actions_category">Maintenance</string>
++    <string name="spoofing_keybox_clear_title">Clear Imported Keybox</string>
++    <string name="spoofing_keybox_clear_summary">Remove user-imported keybox XML</string>
++    <string name="spoofing_reset_title">Reset Spoofing Defaults</string>
++    <string name="spoofing_reset_summary">Restore default Integrity and Spoofing Hub settings</string>
++
++    <string name="spoofing_import_success">Imported successfully</string>
++    <string name="spoofing_import_failed">Import failed</string>
++    <string name="spoofing_cleared">Cleared</string>
++    <string name="spoofing_reset_done">Spoofing Hub defaults restored</string>
++</resources>
+diff --git a/Settings/res/xml/device.xml b/Settings/res/xml/device.xml
+index 0782efb..a4322c4 100644
+--- a/Settings/res/xml/device.xml
++++ b/Settings/res/xml/device.xml
+@@ -45,6 +45,13 @@
+         android:icon="@drawable/ic_buttons"
+         android:key="button_settings"
+         android:title="@string/system_buttons"/>
++    <Preference
++        android:fragment="com.android.tv.settings.system.SpoofingHubFragment"
++        android:icon="@drawable/ic_settings_security"
++        android:key="spoofing_hub"
++        android:title="@string/spoofing_hub_title"
++        android:summary="@string/spoofing_hub_summary" />
++
+     <Preference
+         android:fragment="com.android.tv.settings.system.DateTimeFragment"
+         android:icon="@drawable/ic_access_time"
+diff --git a/Settings/res/xml/device_two_panel.xml b/Settings/res/xml/device_two_panel.xml
+index fe7351b..bea5cf2 100644
+--- a/Settings/res/xml/device_two_panel.xml
++++ b/Settings/res/xml/device_two_panel.xml
+@@ -50,6 +50,13 @@
+         android:icon="@drawable/ic_buttons"
+         android:key="button_settings"
+         android:title="@string/system_buttons"/>
++    <Preference
++        android:fragment="com.android.tv.settings.system.SpoofingHubFragment"
++        android:icon="@drawable/ic_settings_security"
++        android:key="spoofing_hub"
++        android:title="@string/spoofing_hub_title"
++        android:summary="@string/spoofing_hub_summary" />
++
+     <Preference
+         android:fragment="com.android.tv.settings.system.DateTimeFragment"
+         android:icon="@drawable/ic_access_time"
+diff --git a/Settings/res/xml/device_vendor.xml b/Settings/res/xml/device_vendor.xml
+index b8062b1..0d1db34 100644
+--- a/Settings/res/xml/device_vendor.xml
++++ b/Settings/res/xml/device_vendor.xml
+@@ -51,6 +51,13 @@
+         android:icon="@drawable/ic_buttons"
+         android:key="button_settings"
+         android:title="@string/system_buttons"/>
++    <Preference
++        android:fragment="com.android.tv.settings.system.SpoofingHubFragment"
++        android:icon="@drawable/ic_settings_security"
++        android:key="spoofing_hub"
++        android:title="@string/spoofing_hub_title"
++        android:summary="@string/spoofing_hub_summary" />
++
+     <Preference
+         android:fragment="com.android.tv.settings.device.display.daydream.EnergySaverFragment"
+         android:icon="@drawable/ic_settings_energy_saver"
+diff --git a/Settings/res/xml/device_x.xml b/Settings/res/xml/device_x.xml
+index 1796ada..9a5230d 100644
+--- a/Settings/res/xml/device_x.xml
++++ b/Settings/res/xml/device_x.xml
+@@ -50,6 +50,13 @@
+         android:icon="@drawable/ic_buttons"
+         android:key="button_settings"
+         android:title="@string/system_buttons"/>
++    <Preference
++        android:fragment="com.android.tv.settings.system.SpoofingHubFragment"
++        android:icon="@drawable/ic_settings_security"
++        android:key="spoofing_hub"
++        android:title="@string/spoofing_hub_title"
++        android:summary="@string/spoofing_hub_summary" />
++
+     <Preference
+         android:fragment="com.android.tv.settings.system.DateTimeFragment"
+         android:icon="@drawable/ic_access_time"
+diff --git a/Settings/res/xml/spoofing_hub.xml b/Settings/res/xml/spoofing_hub.xml
+new file mode 100644
+index 0000000..58d0bfc
+--- /dev/null
++++ b/Settings/res/xml/spoofing_hub.xml
+@@ -0,0 +1,62 @@
++<?xml version="1.0" encoding="utf-8"?>
++<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
++    android:title="@string/spoofing_hub_title">
++
++    <PreferenceCategory android:title="@string/spoofing_integrity_category">
++        <SwitchPreference
++            android:key="spoof_trickystore_enabled"
++            android:title="@string/spoofing_trickystore_title"
++            android:summary="@string/spoofing_trickystore_summary"
++            android:defaultValue="true" />
++        <SwitchPreference
++            android:key="spoof_pif_enabled"
++            android:title="@string/spoofing_pif_title"
++            android:summary="@string/spoofing_pif_summary"
++            android:defaultValue="true" />
++        <Preference
++            android:key="spoof_keybox_import"
++            android:title="@string/spoofing_keybox_import_title" />
++        <Preference
++            android:key="spoof_pif_import"
++            android:title="@string/spoofing_pif_import_title" />
++    </PreferenceCategory>
++
++    <PreferenceCategory android:title="@string/spoofing_identity_category">
++        <SwitchPreference
++            android:key="pi_pp_spoof"
++            android:title="@string/spoofing_pixel_props_title"
++            android:summary="@string/spoofing_pixel_props_summary"
++            android:defaultValue="true" />
++        <SwitchPreference
++            android:key="per_apps_device_spoof_enabled"
++            android:title="@string/spoofing_per_app_title"
++            android:summary="@string/spoofing_per_app_summary"
++            android:defaultValue="false" />
++        <SwitchPreference
++            android:key="pi_tensor_spoof"
++            android:title="@string/spoofing_tensor_title"
++            android:summary="@string/spoofing_tensor_summary"
++            android:defaultValue="false" />
++        <SwitchPreference
++            android:key="pi_photos_spoof"
++            android:title="@string/spoofing_photos_title"
++            android:summary="@string/spoofing_photos_summary"
++            android:defaultValue="true" />
++        <SwitchPreference
++            android:key="pi_snapchat_spoof"
++            android:title="@string/spoofing_snapchat_title"
++            android:summary="@string/spoofing_snapchat_summary"
++            android:defaultValue="false" />
++    </PreferenceCategory>
++
++    <PreferenceCategory android:title="@string/spoofing_actions_category">
++        <Preference
++            android:key="spoof_keybox_clear"
++            android:title="@string/spoofing_keybox_clear_title"
++            android:summary="@string/spoofing_keybox_clear_summary" />
++        <Preference
++            android:key="spoof_reset_defaults"
++            android:title="@string/spoofing_reset_title"
++            android:summary="@string/spoofing_reset_summary" />
++    </PreferenceCategory>
++</PreferenceScreen>
+diff --git a/Settings/src/com/android/tv/settings/system/SpoofingHubFragment.java b/Settings/src/com/android/tv/settings/system/SpoofingHubFragment.java
+new file mode 100644
+index 0000000..fe61175
+--- /dev/null
++++ b/Settings/src/com/android/tv/settings/system/SpoofingHubFragment.java
+@@ -0,0 +1,250 @@
++/*
++ * Copyright (C) 2026 The LineageOS Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package com.android.tv.settings.system;
++
++import android.app.Activity;
++import android.app.ActivityManager;
++import android.content.ContentResolver;
++import android.content.Context;
++import android.content.Intent;
++import android.net.Uri;
++import android.os.Bundle;
++import android.os.UserHandle;
++import android.provider.Settings;
++import android.text.TextUtils;
++import android.util.Log;
++import android.widget.Toast;
++
++import androidx.annotation.Keep;
++import androidx.preference.Preference;
++import androidx.preference.SwitchPreference;
++
++import com.android.tv.settings.R;
++import com.android.tv.settings.SettingsPreferenceFragment;
++
++import org.json.JSONObject;
++
++import java.io.ByteArrayOutputStream;
++import java.io.InputStream;
++import java.nio.charset.StandardCharsets;
++
++@Keep
++public class SpoofingHubFragment extends SettingsPreferenceFragment {
++    private static final String TAG = "SpoofingHubFragment";
++
++    private static final int REQ_IMPORT_KEYBOX = 4101;
++    private static final int REQ_IMPORT_PIF = 4102;
++
++    private static final String KEY_TRICKYSTORE = "spoof_trickystore_enabled";
++    private static final String KEY_PIF = "spoof_pif_enabled";
++    private static final String KEY_KEYBOX_IMPORT = "spoof_keybox_import";
++    private static final String KEY_PIF_IMPORT = "spoof_pif_import";
++    private static final String KEY_PIXEL_PROPS = "pi_pp_spoof";
++    private static final String KEY_PER_APP = "per_apps_device_spoof_enabled";
++    private static final String KEY_TENSOR = "pi_tensor_spoof";
++    private static final String KEY_PHOTOS = "pi_photos_spoof";
++    private static final String KEY_SNAPCHAT = "pi_snapchat_spoof";
++    private static final String KEY_KEYBOX_CLEAR = "spoof_keybox_clear";
++    private static final String KEY_RESET = "spoof_reset_defaults";
++
++    private Preference mKeyboxImportPref;
++    private Preference mPifImportPref;
++
++    @Override
++    public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
++        setPreferencesFromResource(R.xml.spoofing_hub, null);
++
++        bindSystemSwitch(KEY_TRICKYSTORE, true);
++        bindSystemSwitch(KEY_PIF, true);
++        bindSecureSwitch(KEY_PIXEL_PROPS, Settings.Secure.PI_PP_SPOOF, true);
++        bindSecureSwitch(KEY_PER_APP, Settings.Secure.PER_APPS_DEVICE_SPOOF_ENABLED, false);
++        bindSecureSwitch(KEY_TENSOR, "pi_tensor_spoof", false);
++        bindSecureSwitch(KEY_PHOTOS, Settings.Secure.PI_PHOTOS_SPOOF, true);
++        bindSecureSwitch(KEY_SNAPCHAT, Settings.Secure.PI_SNAPCHAT_SPOOF, false);
++
++        mKeyboxImportPref = findPreference(KEY_KEYBOX_IMPORT);
++        if (mKeyboxImportPref != null) {
++            mKeyboxImportPref.setOnPreferenceClickListener(p -> {
++                launchFilePicker(REQ_IMPORT_KEYBOX, "text/xml");
++                return true;
++            });
++        }
++
++        mPifImportPref = findPreference(KEY_PIF_IMPORT);
++        if (mPifImportPref != null) {
++            mPifImportPref.setOnPreferenceClickListener(p -> {
++                launchFilePicker(REQ_IMPORT_PIF, "application/json");
++                return true;
++            });
++        }
++
++        Preference clearKeybox = findPreference(KEY_KEYBOX_CLEAR);
++        if (clearKeybox != null) {
++            clearKeybox.setOnPreferenceClickListener(p -> {
++                try {
++                    ActivityManager.getService().setSpoofTrickyStoreKeyBox("");
++                    Toast.makeText(getContext(), R.string.spoofing_cleared, Toast.LENGTH_SHORT).show();
++                    refreshSummaries();
++                } catch (Exception e) {
++                    Log.e(TAG, "Failed to clear keybox", e);
++                    Toast.makeText(getContext(), R.string.spoofing_import_failed, Toast.LENGTH_SHORT).show();
++                }
++                return true;
++            });
++        }
++
++        Preference resetPref = findPreference(KEY_RESET);
++        if (resetPref != null) {
++            resetPref.setOnPreferenceClickListener(p -> {
++                resetDefaults();
++                return true;
++            });
++        }
++
++        refreshSummaries();
++    }
++
++    private void bindSystemSwitch(String key, boolean def) {
++        SwitchPreference pref = findPreference(key);
++        if (pref == null) return;
++        ContentResolver cr = getContext().getContentResolver();
++        pref.setChecked(Settings.System.getIntForUser(cr, key, def ? 1 : 0, UserHandle.USER_CURRENT) == 1);
++        pref.setOnPreferenceChangeListener((p, val) -> {
++            Settings.System.putIntForUser(cr, key, Boolean.TRUE.equals(val) ? 1 : 0, UserHandle.USER_CURRENT);
++            return true;
++        });
++    }
++
++    private void bindSecureSwitch(String prefKey, String settingKey, boolean def) {
++        SwitchPreference pref = findPreference(prefKey);
++        if (pref == null) return;
++        ContentResolver cr = getContext().getContentResolver();
++        pref.setChecked(Settings.Secure.getIntForUser(cr, settingKey, def ? 1 : 0, UserHandle.USER_CURRENT) == 1);
++        pref.setOnPreferenceChangeListener((p, val) -> {
++            Settings.Secure.putIntForUser(cr, settingKey, Boolean.TRUE.equals(val) ? 1 : 0, UserHandle.USER_CURRENT);
++            return true;
++        });
++    }
++
++    private void launchFilePicker(int reqCode, String mime) {
++        try {
++            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
++            intent.addCategory(Intent.CATEGORY_OPENABLE);
++            intent.setType("*/*");
++            intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{mime, "application/octet-stream", "*/*"});
++            startActivityForResult(intent, reqCode);
++        } catch (Exception e) {
++            Log.e(TAG, "Failed to open document picker", e);
++            Toast.makeText(getContext(), R.string.spoofing_import_failed, Toast.LENGTH_SHORT).show();
++        }
++    }
++
++    @Override
++    public void onActivityResult(int requestCode, int resultCode, Intent data) {
++        super.onActivityResult(requestCode, resultCode, data);
++        if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) return;
++        String content = readUriText(data.getData());
++        if (TextUtils.isEmpty(content)) {
++            Toast.makeText(getContext(), R.string.spoofing_import_failed, Toast.LENGTH_SHORT).show();
++            return;
++        }
++        try {
++            if (requestCode == REQ_IMPORT_KEYBOX) {
++                ActivityManager.getService().setSpoofTrickyStoreKeyBox(content);
++            } else if (requestCode == REQ_IMPORT_PIF) {
++                new JSONObject(content); // validate JSON
++                Settings.Secure.putStringForUser(
++                        getContext().getContentResolver(),
++                        Settings.Secure.SPOOF_PIF_CONFIG,
++                        content,
++                        UserHandle.USER_CURRENT);
++            }
++            Toast.makeText(getContext(), R.string.spoofing_import_success, Toast.LENGTH_SHORT).show();
++            refreshSummaries();
++        } catch (Exception e) {
++            Log.e(TAG, "Import failed for requestCode=" + requestCode, e);
++            Toast.makeText(getContext(), R.string.spoofing_import_failed, Toast.LENGTH_SHORT).show();
++        }
++    }
++
++    private String readUriText(Uri uri) {
++        try (InputStream in = getContext().getContentResolver().openInputStream(uri)) {
++            if (in == null) return null;
++            ByteArrayOutputStream out = new ByteArrayOutputStream();
++            byte[] buf = new byte[4096];
++            int n;
++            while ((n = in.read(buf)) > 0) {
++                out.write(buf, 0, n);
++            }
++            return out.toString(StandardCharsets.UTF_8);
++        } catch (Exception e) {
++            Log.e(TAG, "Failed reading URI " + uri, e);
++            return null;
++        }
++    }
++
++    private void refreshSummaries() {
++        if (mKeyboxImportPref != null) {
++            boolean hasKb = false;
++            try {
++                String kb = ActivityManager.getService().getSpoofTrickyStoreKeyBox();
++                hasKb = !TextUtils.isEmpty(kb);
++            } catch (Exception ignored) {}
++            mKeyboxImportPref.setSummary(hasKb
++                    ? R.string.spoofing_keybox_loaded
++                    : R.string.spoofing_keybox_not_loaded);
++        }
++        if (mPifImportPref != null) {
++            String summary = null;
++            try {
++                String pif = ActivityManager.getService().getSpoofPifConfig();
++                if (!TextUtils.isEmpty(pif)) {
++                    JSONObject obj = new JSONObject(pif);
++                    String model = obj.optString("MODEL", "");
++                    String fp = obj.optString("FINGERPRINT", "");
++                    if (!TextUtils.isEmpty(model) || !TextUtils.isEmpty(fp)) {
++                        summary = !TextUtils.isEmpty(model) ? model + " (" + fp + ")" : fp;
++                    }
++                }
++            } catch (Exception ignored) {}
++            if (summary != null) {
++                mPifImportPref.setSummary(summary);
++            } else {
++                mPifImportPref.setSummary(R.string.spoofing_pif_not_loaded);
++            }
++        }
++    }
++
++    private void resetDefaults() {
++        Context ctx = getContext();
++        ContentResolver cr = ctx.getContentResolver();
++        Settings.System.putIntForUser(cr, KEY_TRICKYSTORE, 1, UserHandle.USER_CURRENT);
++        Settings.System.putIntForUser(cr, KEY_PIF, 1, UserHandle.USER_CURRENT);
++        Settings.Secure.putIntForUser(cr, Settings.Secure.PI_PP_SPOOF, 1, UserHandle.USER_CURRENT);
++        Settings.Secure.putIntForUser(cr, Settings.Secure.PER_APPS_DEVICE_SPOOF_ENABLED, 0, UserHandle.USER_CURRENT);
++        Settings.Secure.putIntForUser(cr, "pi_tensor_spoof", 0, UserHandle.USER_CURRENT);
++        Settings.Secure.putIntForUser(cr, Settings.Secure.PI_PHOTOS_SPOOF, 1, UserHandle.USER_CURRENT);
++        Settings.Secure.putIntForUser(cr, Settings.Secure.PI_SNAPCHAT_SPOOF, 0, UserHandle.USER_CURRENT);
++        ((SwitchPreference) findPreference(KEY_TRICKYSTORE)).setChecked(true);
++        ((SwitchPreference) findPreference(KEY_PIF)).setChecked(true);
++        ((SwitchPreference) findPreference(KEY_PIXEL_PROPS)).setChecked(true);
++        ((SwitchPreference) findPreference(KEY_PER_APP)).setChecked(false);
++        ((SwitchPreference) findPreference(KEY_TENSOR)).setChecked(false);
++        ((SwitchPreference) findPreference(KEY_PHOTOS)).setChecked(true);
++        ((SwitchPreference) findPreference(KEY_SNAPCHAT)).setChecked(false);
++        Toast.makeText(ctx, R.string.spoofing_reset_done, Toast.LENGTH_SHORT).show();
++    }
++}
+-- 
+2.43.0
+

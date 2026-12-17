@@ -5,7 +5,6 @@
 #   TOP=~/android/lineage-24.0 bash scripts/build-b922.sh setup
 #   TOP=~/android/lineage-24.0 BL_IN=/path/to/bootloader.PARTITION bash scripts/build-b922.sh patch-bl
 #   TOP=~/android/lineage-24.0 bash scripts/build-b922.sh build
-#   TOP=~/android/lineage-24.0 WITH_GOOGLETV=true bash scripts/build-b922.sh build
 #   TOP=~/android/lineage-24.0 bash scripts/build-b922.sh multidtb
 #
 set -euo pipefail
@@ -32,11 +31,12 @@ case "$CMD" in
     else
       echo "[3/3] Note: $DTS_DST does not exist yet — run 'repo sync' then re-run 'setup' to copy DTS files."
     fi
-    if [ "${WITH_GOOGLETV:-false}" = "true" ]; then
-      bash "$ROOT/scripts/fetch-googletv.sh"
-    fi
+    bash "$ROOT/scripts/fetch-googletv.sh"
     if [ "${WITH_KSU:-false}" = "true" ]; then
       TOP="$TOP" bash "$ROOT/scripts/setup-ksu-next.sh"
+    fi
+    if [ -d "$TOP/frameworks/base" ]; then
+      TOP="$TOP" bash "$ROOT/scripts/apply-spoofing-hub.sh"
     fi
     ;;
 
