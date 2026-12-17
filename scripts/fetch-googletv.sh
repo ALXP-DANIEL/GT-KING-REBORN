@@ -13,18 +13,19 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 GTV="$ROOT/device/beelink/galilei_b922/googletv"
 PREBUILT="$GTV/prebuilt"
-CACHE_DIR="${CACHE_DIR:-$ROOT/.cache/googletv}"
+MTG_ARCH="${MTG_ARCH:-arm}"
+CACHE_DIR="${CACHE_DIR:-$ROOT/.cache/googletv-$MTG_ARCH}"
 
 if [ -f "$PREBUILT/googletv-generated.mk" ] && [ -f "$PREBUILT/Android.bp" ] && [ "${FORCE:-0}" != "1" ]; then
-  echo "[googletv] Whole MindTheGapps ATV-gtv tree already unpacked in $PREBUILT (set FORCE=1 to re-fetch)."
+  echo "[googletv] Whole MindTheGapps ATV-gtv ($MTG_ARCH) tree already unpacked in $PREBUILT (set FORCE=1 to re-fetch)."
   exit 0
 fi
 
 mkdir -p "$CACHE_DIR"
 
-echo "[googletv] Querying latest MindTheGapps/17.0.0-arm64-ATV release..."
+echo "[googletv] Querying latest MindTheGapps/17.0.0-${MTG_ARCH}-ATV release..."
 read -r ZIP_NAME ZIP_URL SHA_URL < <(
-  curl -fsSL "https://api.github.com/repos/MindTheGapps/17.0.0-arm64-ATV/releases" | python3 -c '
+  curl -fsSL "https://api.github.com/repos/MindTheGapps/17.0.0-${MTG_ARCH}-ATV/releases" | python3 -c '
 import sys, json
 for rel in json.load(sys.stdin):
     assets = {a["name"]: a["browser_download_url"] for a in rel.get("assets", [])}
@@ -33,7 +34,7 @@ for rel in json.load(sys.stdin):
         z = zips[0]
         print(z, assets[z], assets.get(z + ".sha256sum", ""))
         sys.exit(0)
-sys.exit("No -ATV-gtv- asset found in MindTheGapps/17.0.0-arm64-ATV releases")
+sys.exit("No -ATV-gtv- asset found in MindTheGapps release")
 '
 )
 
