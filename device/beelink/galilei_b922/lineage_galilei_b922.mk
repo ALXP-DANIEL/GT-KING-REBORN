@@ -19,8 +19,10 @@ $(call inherit-product, $(LOCAL_PATH)/device.mk)
 PRODUCT_BRAND := Beelink
 PRODUCT_DEVICE := galilei_b922
 PRODUCT_MANUFACTURER := AZW
-PRODUCT_MODEL := GT-King (B922)
+PRODUCT_MODEL := Beelink GT-King
 PRODUCT_NAME := lineage_galilei_b922
+
+TARGET_BOOT_ANIMATION_RES := 1080
 
 PRODUCT_GMS_CLIENTID_BASE := android-droid-tv
 

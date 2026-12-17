@@ -4,14 +4,19 @@ bluetooth.profile.hfp.ag.enabled=false
 bluetooth.profile.opp.enabled=false
 bluetooth.profile.pbap.server.enabled=false
 
-## Dolby / Media
+## Dolby / Media & Audio Passthrough
 ro.vendor.platform.support.dolbyvision=false
 vendor.media.support.dolbyvision=false
+persist.vendor.audio.passthrough=true
 
-## HDMI / Display
+## HDMI / Display / Auto Frame Rate
 ro.vendor.platform.hdmi.device_type=4
 ro.vendor.platform.need.display.hdmicec=true
 ro.vendor.platform.support.over.4k30=true
+ro.vendor.platform.support.hdr10=true
+ro.vendor.platform.support.hlg=true
+persist.vendor.sys.framerate.feature=true
+ro.surface_flinger.use_content_detection_for_refresh_rate=true
 
 ## SOC
 ro.soc.model=AMLS922X

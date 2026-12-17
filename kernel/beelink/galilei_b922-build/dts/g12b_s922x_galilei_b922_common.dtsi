@@ -794,6 +794,11 @@
 		compatible = "soc, lens";
 		status = "disabled";
 	};
+
+	/* Override upstream mesong12b.dtsi status = "okays" typo so A53+A73 thermal cooling is active */
+	thermal-zones {
+		status = "okay";
+	};
 }; /* end of / */
 
 &i2c2 {
