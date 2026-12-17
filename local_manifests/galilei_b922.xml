@@ -14,4 +14,7 @@
   <project name="LineageOS/android_kernel_amlogic_media-modules" path="kernel/platform/kernel-5.15/vendor/amlogic/media-modules" remote="github" revision="lineage-24.0" />
   <project name="LineageOS/android_kernel_amlogic_dhd-driver" path="kernel/platform/kernel-5.15/vendor/amlogic/dhd-driver" remote="github" revision="lineage-24.0" />
   <project name="LineageOS/android_kernel_amlogic_bt-modules" path="kernel/platform/kernel-5.15/vendor/amlogic/bt-modules" remote="github" revision="lineage-24.0" />
+
+  <!-- Proprietary blobs for Amlogic G12 common (TheMuppets) -->
+  <project name="TheMuppets/proprietary_vendor_amlogic_g12-common" path="vendor/amlogic/g12-common" remote="github" revision="lineage-24.0" />
 </manifest>
