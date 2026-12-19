@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import runpy
 import shutil
+import subprocess
 import sys
 
 BASE = "g12b_w400_v1"
@@ -38,6 +39,9 @@ def generate(src, dst):
             raise ValueError(f"review changed U-Boot input {name}")
     shutil.copytree(src, dst, symlinks=True, ignore=lambda top, names:
                     [".git", "build"] if Path(top) == src else [])
+    # Keep GCC diagnostics enabled and patch only the disposable B922 copy.
+    subprocess.run(["git", "apply", str(Path(__file__).resolve().with_name("b922-gcc.patch"))],
+                   cwd=dst, check=True)
     board = dst / "board/amlogic"
     target = board / TARGET
     target.mkdir()
@@ -45,6 +49,11 @@ def generate(src, dst):
         shutil.copyfile(board / BASE / name, target / name)
     for name in (f"{BASE}/Kconfig", f"defconfigs/{BASE}_defconfig"):
         data = (board / name).read_text()
+        if name.endswith("_defconfig"):
+            # Keep the raw image within the first-stage 0x140000-byte read.
+            # The timing profiler calls symbol_lookup() from KALLSYMS.
+            data = (data.rstrip() + "\n# CONFIG_KALLSYMS is not set\n"
+                    "# CONFIG_AMLOGIC_TIME_PROFILE is not set\n")
         (board / name.replace(BASE, TARGET)).write_text(
             data.replace(BASE, TARGET).replace(BASE.upper(), TARGET.upper()))
     kconfig = board / "Kconfig"
@@ -58,6 +67,8 @@ def generate(src, dst):
     header = (board / f"configs/{BASE}.h").read_bytes().decode("latin1")
     header = header.replace(BASE.upper(), TARGET.upper())
     for old, new in (
+        ('#define CONFIG_CMD_PLLTEST 1\n', ''),
+        ('#define CONFIG_SYS_LONGHELP 1\n', ''),
         ('"AML_TV"', '"GT-King"'),
         (' vout2=${outputmode2},enable', ''),
         ('#define CONFIG_AML_LCD    1\n#define CONFIG_AML_LCD_TABLET 1\n#define CONFIG_AML_LCD_EXTERN 1\n', ''),
@@ -118,7 +129,10 @@ def verify(build):
             or int.from_bytes(elf[24:32], "little") != 0x01000000):
         raise ValueError("expected AArch64 ELF with entry at 0x01000000")
     raw = (build / "u-boot.bin").read_bytes()
-    if len(raw) > 0x140000 or raw.startswith(b"\x7fELF"):
+    if len(raw) > 0x140000:
+        raise ValueError(f"BL33 is {len(raw)} bytes, exceeding the 0x140000-byte read "
+                         f"by {len(raw) - 0x140000} bytes")
+    if raw.startswith(b"\x7fELF"):
         raise ValueError("expected raw BL33 within the stock read limit")
     for marker in (b"U-Boot ", b"B922 BL33", b"g12b_w400_a", b"g12b_w400_b"):
         if marker not in raw:

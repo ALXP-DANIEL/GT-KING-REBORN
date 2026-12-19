@@ -116,7 +116,11 @@ all:
             build.mkdir()
             (build / "envsetup.sh").write_text('breakfast() { true; }\nmka() { echo "targets=$*"; }\n')
             cmd = ["bash", ROOT / "scripts/build-b922.sh"]
-            env = dict(os.environ, TOP=path)
+            env = dict(os.environ, TOP=path, WITH_GOOGLETV="true")
+            bp = Path(path) / "packages/modules/AdServices/adservices/framework/Android.bp"
+            bp.parent.mkdir(parents=True)
+            bp.write_text('java_library {\n    name: "android.ext.adservices",\n'
+                          '    visibility: [\n    ],\n}\n')
             missing = subprocess.run(cmd + ["build"], env=env, capture_output=True)
             self.assertNotEqual(missing.returncode, 0)
             self.assertIn(b"Run setup and graphics", missing.stderr)
@@ -125,7 +129,7 @@ all:
             # Exercise the real wrapper with two local fixtures in place of the proprietary bytes.
             scripts = Path(path) / "scripts"
             scripts.mkdir()
-            for script in ("build-b922.sh", "prepare-radio.py"):
+            for script in ("build-b922.sh", "prepare-radio.py", "patch-adservices-visibility.py"):
                 shutil.copy(ROOT / "scripts" / script, scripts)
             cmd = ["bash", scripts / "build-b922.sh"]
             checker = ROOT / "scripts/fetch-b922-graphics.py"

@@ -64,7 +64,12 @@ class Bl33Tests(unittest.TestCase):
             gen.generate(src, dst)
         board = dst / "board/amlogic"
         header = (board / f"configs/{gen.TARGET}.h").read_bytes()
-        for flag in (b"CONFIG_AML_CRYPTO_UBOOT", b"CONFIG_CMD_BOOTCTOL_AVB", b"forceupdate;"):
+        config = (board / f"defconfigs/{gen.TARGET}_defconfig").read_text()
+        self.assertIn("# CONFIG_KALLSYMS is not set", config)
+        self.assertIn("# CONFIG_AMLOGIC_TIME_PROFILE is not set", config)
+        self.assertNotIn(b"#define CONFIG_SYS_LONGHELP", header)
+        self.assertNotIn(b"#define CONFIG_CMD_PLLTEST", header)
+        for flag in (b"CONFIG_CMD_USB", b"CONFIG_CMD_FASTBOOT", b"CONFIG_AML_CRYPTO_UBOOT", b"CONFIG_CMD_BOOTCTOL_AVB", b"forceupdate;"):
             self.assertIn(flag, header)
         self.assertNotIn(b"#define CONFIG_SKIP_KERNEL_DTB_SECBOOT_CHECK", header)
         code = (board / gen.TARGET / f"{gen.TARGET}.c").read_bytes()
@@ -76,3 +81,6 @@ class Bl33Tests(unittest.TestCase):
         subprocess.run(["make", gen.TARGET + "_defconfig"], cwd=dst, check=True,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         self.assertIn(f'CONFIG_SYS_BOARD="{gen.TARGET}"', (dst / "build/.config").read_text())
+        built = (dst / "build/.config").read_text()
+        self.assertNotIn("CONFIG_KALLSYMS=y", built)
+        self.assertNotIn("CONFIG_AMLOGIC_TIME_PROFILE=y", built)

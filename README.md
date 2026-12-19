@@ -216,6 +216,13 @@ A missing or modified hook blocks the entire environment save. This check
 does not repair or authenticate an existing environment.
 
 On Linux, put `aarch64-none-elf-gcc` and `arm-none-eabi-gcc` on PATH.
+The B922 build uses Arm GNU Toolchain 13.2.Rel1 with the LineageOS U-Boot
+snapshot at `4c5ffddfa30cc04b4f87441462b07c497b384e7a`. The generator applies
+`b922-gcc.patch` to a disposable copy. It separates executable and writable
+ELF segments and keeps compiler errors enabled. The raw image omits the crash
+symbol map, its dependent timing profiler, verbose command help and the PLL
+test command to fit the stock 0x140000-byte read. The loader still reads a
+fixed length, so never truncate an oversized output.
 The first command only tests target generation and Kconfig. The second builds
 the raw second stage and checks ELF entry, architecture, size and board markers
 before replacing `$TOP/out/b922-bl33/u-boot.bin`. No FIP or DDR firmware is built.

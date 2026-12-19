@@ -1,0 +1,324 @@
+--- a/arch/arm/cpu/armv8/g12b/power_gate.h
++++ b/arch/arm/cpu/armv8/g12b/power_gate.h
+@@ -27,7 +27,7 @@
+ 				GCLK_NAME_##_MOD, \
+ 				(unsigned int)GCLK_REG_##_MOD, \
+ 				__raw_readl(GCLK_REG_##_MOD)); \
+-		SET_CLK_GATE_MASK(GCLK_REG_##_MOD, \
++	SET_CLK_GATE_MASK(GCLK_REG_##_MOD, \
+ 				(unsigned int)GCLK_MASK_##_MOD); \
+ 	if (DEBUG_MASK) \
+ 		printf("on reg %24s after  read :0x%x : 0x%x\n",\
+--- a/common/cmd_mtdparts.c
++++ b/common/cmd_mtdparts.c
+@@ -1949,7 +1949,7 @@
+ static int do_chpart(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
+ {
+ /* command line only */
+-	struct mtd_device *dev;
++	struct mtd_device *dev = NULL;
+ 	struct part_info *part;
+ 	u8 pnum;
+ 
+@@ -1961,7 +1961,7 @@
+ 		return 1;
+ 	}
+ 
+-	if (find_dev_and_part(argv[1], &dev, &pnum, &part) != 0)
++	if (find_dev_and_part(argv[1], &dev, &pnum, &part) != 0 || !dev)
+ 		return 1;
+ 
+ 	current_mtd_dev = dev;
+--- a/common/miiphyutil.c
++++ b/common/miiphyutil.c
+@@ -153,7 +153,7 @@
+ 
+ int mdio_register(struct mii_dev *bus)
+ {
+-	if (!bus || !bus->name || !bus->read || !bus->write)
++	if (!bus || !bus->name[0] || !bus->read || !bus->write)
+ 		return -1;
+ 
+ 	/* check if we have unique name */
+--- a/drivers/mmc/aml_sd_emmc.c
++++ b/drivers/mmc/aml_sd_emmc.c
+@@ -800,10 +800,10 @@
+ 	struct sd_emmc_global_regs *sd_emmc_reg = aml_priv->sd_emmc_reg;
+ 	u32 adjust = sd_emmc_reg->gadjust;
+ 	struct sd_emmc_adjust *gadjust = (struct sd_emmc_adjust *)&adjust;
+-	u32 vclk, clk_div, retry;
+-	struct sd_emmc_clock *clkc = (struct sd_emmc_clock *)&(vclk);
+-	vclk = sd_emmc_reg->gclock;
+-	clk_div = clkc->div;
++	u32 clk_div, retry;
++	union { u32 raw; struct sd_emmc_clock bits; } clock;
++	clock.raw = sd_emmc_reg->gclock;
++	clk_div = clock.bits.div;
+ 	retry = clk_div;
+ 
+ 	blk_test = malloc(0x400 * mmc->read_bl_len);
+--- a/drivers/mtd/nand/amlogic_mtd/rsv_manage.c
++++ b/drivers/mtd/nand/amlogic_mtd/rsv_manage.c
+@@ -222,9 +222,10 @@
+ 					NAND_CMD_READ0,
+ 					0x00,aml_chip->page_addr, i);
+ 
+-			if (!aml_chip->aml_nand_wait_devready(aml_chip, i))
++			if (!aml_chip->aml_nand_wait_devready(aml_chip, i)) {
+ 				printk ("%s, %d,selected chip%d not ready\n",
+ 					__func__, __LINE__, i);
++			}
+ 
+ 				if (aml_chip->ops_mode & AML_CHIP_NONE_RB)
+ 					chip->cmd_ctrl(mtd,
+@@ -271,9 +272,10 @@
+ 					aml_chip->page_addr , i);
+ 				udelay(2);
+ 
+-			if (!aml_chip->aml_nand_wait_devready(aml_chip, i))
++			if (!aml_chip->aml_nand_wait_devready(aml_chip, i)) {
+ 				printk ("%s, %d,selected chip%d not ready\n",
+ 					__func__, __LINE__, i);
++			}
+ 
+ 				if (aml_chip->ops_mode & AML_CHIP_NONE_RB)
+ 					chip->cmd_ctrl(mtd,
+--- a/drivers/spi/spifc.c
++++ b/drivers/spi/spifc.c
+@@ -224,7 +224,8 @@
+ 	writel((1 << SPI_FLASH_USR) |
+ 			(cmd << SPI_FLASH_USR_CMD),
+ 			&regs->cmd);
+-	while ((readl(&regs->cmd) >> SPI_FLASH_USR) & 1);
++	while ((readl(&regs->cmd) >> SPI_FLASH_USR) & 1)
++		;
+ 	return 0;
+ }
+ 
+@@ -248,7 +249,8 @@
+ 	writel(((len << 3) - 1) << USER_CMD_DOUT_BITS, &regs->user1);
+ 	writel(0, &regs->addr);
+ 	writel(1 << SPI_FLASH_USR, &regs->cmd);
+-	while ((readl(&regs->cmd) >> SPI_FLASH_USR) & 1);
++	while ((readl(&regs->cmd) >> SPI_FLASH_USR) & 1)
++		;
+ 
+ 	spifc_dbg_buff(buf, len, i);
+ 	return 0;
+@@ -269,7 +271,8 @@
+ 	writel(((len << 3) - 1) << USER_CMD_DIN_BITS, &regs->user1);
+ 	writel(0, &regs->addr);
+ 	writel(1 << SPI_FLASH_USR, &regs->cmd);
+-	while ((readl(&regs->cmd) >> SPI_FLASH_USR) & 1);
++	while ((readl(&regs->cmd) >> SPI_FLASH_USR) & 1)
++		;
+ 	p = (u32 *)temp_buf;
+ 	cache = (volatile unsigned int *)&regs->cache;
+ 	len32 = (len/4) + !!(len%4);
+--- a/include/command.h
++++ b/include/command.h
+@@ -140,7 +140,7 @@
+  *			number of ticks the command took to complete.
+  * @return 0 if the command succeeded, 1 if it failed
+  */
+-int cmd_process(int flag, int argc, char * const argv[],
++enum command_ret_t cmd_process(int flag, int argc, char * const argv[],
+ 			       int *repeatable, unsigned long *ticks);
+ 
+ #endif	/* __ASSEMBLY__ */
+--- a/lib/libavb/avb_slot_verify.c
++++ b/lib/libavb/avb_slot_verify.c
+@@ -278,7 +278,7 @@
+   bool image_preloaded = false;
+   uint8_t* digest;
+   size_t digest_len;
+-  const char* found;
++  const char* found = NULL;
+   uint64_t image_size;
+   size_t expected_digest_len = 0;
+   uint8_t expected_digest_buf[AVB_SHA512_DIGEST_SIZE];
+@@ -453,7 +453,7 @@
+ 
+   /* If it worked and something was loaded, copy to slot_data. */
+   if ((ret == AVB_SLOT_VERIFY_RESULT_OK || result_should_continue(ret)) &&
+-      image_buf != NULL) {
++      image_buf != NULL && found != NULL) {
+     AvbPartitionData* loaded_partition;
+     if (slot_data->num_loaded_partitions == MAX_NUMBER_OF_LOADED_PARTITIONS) {
+       avb_errorv(part_name, ": Too many loaded partitions.\n", NULL);
+--- a/scripts/kconfig/symbol.c
++++ b/scripts/kconfig/symbol.c
+@@ -1084,10 +1084,11 @@
+ 	struct symbol *sym, *next_sym;
+ 	struct menu *menu = NULL;
+ 	struct property *prop;
+-	struct dep_stack cv_stack;
++	struct dep_stack *cv_stack = NULL;
+ 
+ 	if (sym_is_choice_value(last_sym)) {
+-		dep_stack_insert(&cv_stack, last_sym);
++		cv_stack = xmalloc(sizeof(*cv_stack));
++		dep_stack_insert(cv_stack, last_sym);
+ 		last_sym = prop_get_symbol(sym_get_choice_prop(last_sym));
+ 	}
+ 
+@@ -1096,7 +1097,7 @@
+ 			break;
+ 	if (!stack) {
+ 		fprintf(stderr, "unexpected recursive dependency error\n");
+-		return;
++		goto out;
+ 	}
+ 
+ 	for (; stack; stack = stack->next) {
+@@ -1146,8 +1147,11 @@
+ 		}
+ 	}
+ 
+-	if (check_top == &cv_stack)
++	out:
++	if (cv_stack) {
+ 		dep_stack_remove();
++		free(cv_stack);
++	}
+ }
+ 
+ static struct symbol *sym_check_expr_deps(struct expr *e)
+--- a/tools/proftool.c
++++ b/tools/proftool.c
+@@ -431,9 +431,9 @@
+ 
+ 		err = regcomp(&line->regex, tok, REG_NOSUB);
+ 		if (err) {
++			err = regex_report_error(&line->regex, err, "compile", tok);
+ 			free(line);
+-			return regex_report_error(&line->regex, err, "compile",
+-						  tok);
++			return err;
+ 		}
+ 
+ 		/* link this new one to the end of the list */
+--- a/common/cmd_efuse.c
++++ b/common/cmd_efuse.c
+@@ -320,6 +320,7 @@
+ 	return cmd_efuse(argc, argv, buf);
+ }
+ 
++#ifdef CONFIG_SYS_LONGHELP
+ static char efuse_help_text[] =
+ #ifndef CONFIG_AML_MESON_AXG
+ 	"[read/write offset size [data]]\n"
+@@ -339,6 +340,7 @@
+ 	"  examples: efuse write 0xc 0xd abcdABCD1234\n"
+ #endif
+ 	"[amlogic_set addr]\n";
++#endif
+ 
+ 
+ U_BOOT_CMD(
+@@ -419,6 +421,7 @@
+ 	return rc;
+ }
+ 
++#ifdef CONFIG_SYS_LONGHELP
+ static char efuse_obj_help_text[] =
+ 	"[set | get] <object-id> {<object-value-hexdump-string>}\n"
+ 	"\n"
+@@ -426,6 +429,7 @@
+ 	"  usb-password-protect  : Enable USB boot password protection\n"
+ 	"  jtag-disable          : Permanently disable JTAG\n"
+ 	"\n";
++#endif
+ 
+ U_BOOT_CMD(
+ 	efuse_obj,	4,	0,	do_efuse_obj,
+@@ -472,12 +476,14 @@
+ 	return nReturn;
+ }
+ 
++#ifdef CONFIG_SYS_LONGHELP
+ static char query_text[] =
+ 	"[query SecureBoot/Dolby/DTS]\n"
+ 	"  [SecureBoot]  - query SoC is secure boot enabled(1) or not(0)\n"
+ 	"  [Dolby]       - query SoC support Dolby (1) or not(0)\n"
+ 	"  [DTS]         - query SoC support DTS (1) or not(0)\n"
+ 	"  examples: query SecureBoot\n";
++#endif
+ 
+ U_BOOT_CMD(
+ 	query,	5,	2,	do_query,
+--- a/common/cmd_clkmsr.c
++++ b/common/cmd_clkmsr.c
+@@ -42,6 +42,7 @@
+ 	return 0;
+ }
+ 
++#ifdef CONFIG_SYS_LONGHELP
+ static char ringmsr_help_text[] =
+ 	"ringmsr x\n"
+ 	"  - for get chip ring info\n"
+@@ -51,6 +52,7 @@
+ 	"  0x1-0x7: get efuse corner info\n"
+ 	"  0xff: print all ring info and no set voltage\n"
+ 	"  0xfe: print all efuse corner info\n";
++#endif
+ 
+ U_BOOT_CMD(
+ 		clkmsr, 2, 1, do_clkmsr,
+--- a/common/cmd_cpu_temp.c
++++ b/common/cmd_cpu_temp.c
+@@ -1634,6 +1634,7 @@
+ 	"write_flag"
+ );
+ 
++#ifdef CONFIG_SYS_LONGHELP
+ static char temp_trim_help_text[] =
+ 	"temp_triming x [ver]\n"
+ 	"  - for manual trimming chip\n"
+@@ -1656,6 +1657,7 @@
+ 	"	    8c	(10001001)b: BBT-SW, thermal1 ~ 3, valid thermal cali data\n"
+ 	"	    8d	(10001001)b: BBT-OPS, thermal1 ~ 3, valid thermal cali data\n"
+ 	"	    8f	(10001001)b: SLT, thermal1 ~ 3, valid thermal cali data\n";
++#endif
+ 
+ U_BOOT_CMD(
+ 	temp_triming,	5,	1,	do_temp_triming,
+--- a/arch/arm/cpu/armv8/u-boot.lds
++++ b/arch/arm/cpu/armv8/u-boot.lds
+@@ -11,6 +11,11 @@
+ OUTPUT_FORMAT("elf64-littleaarch64", "elf64-littleaarch64", "elf64-littleaarch64")
+ OUTPUT_ARCH(aarch64)
+ ENTRY(_start)
++PHDRS
++{
++	code PT_LOAD FLAGS(5); /* read + execute */
++	rw PT_LOAD FLAGS(6);   /* read + write */
++}
+ SECTIONS
+ {
+ 	. = 0x00000000;
+@@ -22,7 +27,7 @@
+ 		*(.__image_copy_start)
+ 		CPUDIR/start.o (.text*)
+ 		*(.text*)
+-	}
++	} :code
+ 
+ 	. = ALIGN(8);
+ 	.__rodata_start :
+@@ -39,13 +44,13 @@
+ 		__init_array_start = .;
+ 		KEEP(*(.init_array))
+ 		__init_array_end = .;
+-	}
++	} :rw
+ #endif
+ 
+ 	. = ALIGN(8);
+ 	.data : {
+ 		*(.data*)
+-	}
++	} :rw
+ 
+ 	. = ALIGN(8);
+ 
