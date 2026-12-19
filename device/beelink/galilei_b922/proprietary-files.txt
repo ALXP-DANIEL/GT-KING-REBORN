@@ -5,4 +5,4 @@
 vendor/lib/egl/libGLES_mali.so;SYMLINK=vendor/lib/hw/vulkan.amlogic.so|4edfa22b7fad3206be6534eab0215d4c1fcefa41
 
 ## Graphics-common
-vendor/lib/arm.graphics-V1-ndk_platform.so
+vendor/lib/arm.graphics-V1-ndk_platform.so|03baca9aae3e5bd13bcfa0b97b06b8bd627e8314

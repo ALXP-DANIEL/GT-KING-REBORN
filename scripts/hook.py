@@ -7,8 +7,8 @@ Design (2026-09-22, after the two failed flash attempts):
   * NO condition on ${aml_dt}: u-boot sets aml_dt only for a MULTI dtb in _aml_dtb (common/aml_dt.c ->
     checkhw); our package writes a SINGLE galilei dtb there, so ${aml_dt} expands to nothing and
     'test != x' (argc 3 < 4, common/cmd_test.c) is always false -> the 21.09 hook never chainloaded.
-    The loop protection lives in the galilei u-boot instead: BL33 v3 board_late_init does
-    setenv("preboot", CONFIG_PREBOOT) before main_loop, so it never runs this hook.
+    B922 BL33 runs its compiled startup commands directly. It reserves the shared preboot
+    and bootcmd across defenv_reserv so a later saveenv can preserve the stock hook.
   * 'forceupdate' FIRST: the ADC pinhole key (SARADC ch2, held ~4 s at power-on) -> 'run update' ->
     USB burn mode in the STOCK u-boot, before anything of ours runs. This is the only physical way
     back into the box without UART: GPIOAO_3 has no switch on the GTKing-D4X16 V4.0 board, so the

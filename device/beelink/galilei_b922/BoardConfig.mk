@@ -12,9 +12,8 @@ BOARD_HAVE_BLUETOOTH := true
 TARGET_BOOTLOADER_BOARD_NAME := galilei_b922
 
 ## DTB
-# Default single DTB target (Rev A). Both _a (g12b_w400_a) and _b (g12b_w400_b)
-# are built by kernel/beelink/galilei_b922-build/BUILD.bazel and combined into a
-# Rev A + Rev B multi-DTB via scripts/make-b922-multidtb.py.
+# Kleaf creates a Rev A + Rev B dtb.img. This name is the fallback for
+# builds without a generated DTB image.
 TARGET_DTB_NAME := g12b_s922x_galilei_b922_a
 TARGET_DTBO_NAME := android_overlay_dt
 BOARD_KERNEL_SEPARATED_DTBO := true
@@ -32,8 +31,8 @@ BOARD_VENDOR_KERNEL_MODULES_LOAD := $(strip $(shell cat $(DEVICE_PATH)/vendor_dl
 BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := $(BOOT_KERNEL_MODULES)
 
 ## Partitions
-# 64 GB eMMC; adjust if matching a specific dynamic partition table
-BOARD_SUPER_PARTITION_SIZE := 3221225472
+# 3 GiB dynamic group + 4 MiB overhead preserves the stock data offset.
+BOARD_SUPER_PARTITION_SIZE := 3225419776
 
 ## Properties
 TARGET_VENDOR_PROP += $(DEVICE_PATH)/vendor.prop
@@ -49,8 +48,29 @@ WIFI_DRIVER_FW_PATH_P2P := "fw_bcm4356a2_ag_p2p.bin"
 WIFI_DRIVER_FW_PATH_PARAM := "/sys/module/dhd/parameters/firmware_path"
 WPA_SUPPLICANT_VERSION := VER_0_8_X
 
+# MindTheGapps is already in the product. Avoid reserving another 552 MB
+# for sideloaded add-ons. WITH_GMS would also select a separate GMS package.
+ifneq ($(WITH_GOOGLETV),false)
+WITHOUT_RESERVED_SIZE := true
+endif
+
 ## Include the common tree BoardConfig makefile
 include device/amlogic/g12-common/BoardConfigCommon.mk
 
+# Match Amlogic's bundled Google image format. Both G12 fstabs support
+# these read-only filesystems. Keep inherited ext4 defaults for plain ATV.
+ifneq ($(WITH_GOOGLETV),false)
+BOARD_PRODUCTIMAGE_FILE_SYSTEM_TYPE := erofs
+BOARD_SYSTEMIMAGE_FILE_SYSTEM_TYPE := erofs
+BOARD_SYSTEM_EXTIMAGE_FILE_SYSTEM_TYPE := erofs
+endif
+
+# Override the common 800 MiB default after inheritance. Match stock B922
+# and the DTB to keep the subsequent eMMC partition offsets unchanged.
+BOARD_CACHEIMAGE_PARTITION_SIZE := 1174405120
+
 ## Include the proprietary BoardConfig makefile (optional until blobs extracted)
 -include vendor/beelink/galilei_b922/BoardConfigVendor.mk
+
+# Override G12's full-only input_zip handling and unchecked DTB write.
+TARGET_RELEASETOOLS_EXTENSIONS := device/beelink/galilei_b922/releasetools

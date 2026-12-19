@@ -74,7 +74,7 @@ key 14    DEL
 #key 51    COMMA
 #key 52    PERIOD
 #key 53    SLASH
-#key 28    ENTER
+key 28    DPAD_CENTER
 
 key 75		F3
 key 76		F4
@@ -118,3 +118,30 @@ key 136   MEDIA_AUDIO_TRACK
 #key 137   TV_SWITCH
 key 177   PAGE_UP
 key 178   PAGE_DOWN
+
+
+# Extra remote keys from the three Amlogic tables.
+key 63    F5
+key 163   MEDIA_NEXT
+key 164   MEDIA_PLAY_PAUSE
+key 165   MEDIA_PREVIOUS
+key 166   MEDIA_STOP
+key 168   MEDIA_REWIND
+key 188   F18
+key 189   F19
+key 191   F21
+key 192   F22
+key 208   MEDIA_FAST_FORWARD
+key 213   MUSIC
+key 358   INFO
+key 398   PROG_RED
+key 400   PROG_YELLOW
+key 401   PROG_BLUE
+key 402   CHANNEL_UP
+key 403   CHANNEL_DOWN
+key 464   FUNCTION
+key 465   ESCAPE FUNCTION
+key 466   F1 FUNCTION
+key 469   F4 FUNCTION
+key 470   F5 FUNCTION
+key 471   F6 FUNCTION

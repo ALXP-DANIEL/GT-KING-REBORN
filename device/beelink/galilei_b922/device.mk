@@ -29,12 +29,21 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/remote/remote.tab3:$(TARGET_COPY_OUT_VENDOR)/etc/remote.tab3 \
     $(LOCAL_PATH)/keylayout/Vendor_0001_Product_0001.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/Vendor_0001_Product_0001.kl
 
+## Board-specific init actions imported by G12 init.amlogic.rc
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/init/init.amlogic.target.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/init.amlogic.target.rc
+
 ## Platform
 TARGET_AMLOGIC_SOC := g12b
 
 ## TEE (B922 stock OP-TEE + Widevine L1 shims)
-TARGET_HAS_TEE := true
+B922_WITH_TEE ?= true
+TARGET_HAS_TEE := $(B922_WITH_TEE)
+ifeq ($(TARGET_HAS_TEE),true)
 include $(LOCAL_PATH)/tee/tee.mk
+else ifneq ($(TARGET_HAS_TEE),false)
+$(error B922_WITH_TEE must be true or false)
+endif
 
 ## Soong Namespaces
 PRODUCT_SOONG_NAMESPACES += \
@@ -55,7 +64,12 @@ PRODUCT_COPY_FILES += \
 include hardware/broadcom/wlan/bcmdhd/firmware/wifi.mk
 
 ## Google TV (MindTheGapps 17.0 ATV + Google TV Home / Ambient Mode)
+WITH_GOOGLETV ?= true
+ifeq ($(WITH_GOOGLETV),true)
 $(call inherit-product, $(LOCAL_PATH)/googletv/googletv.mk)
+else ifneq ($(WITH_GOOGLETV),false)
+$(error WITH_GOOGLETV must be true or false)
+endif
 
 ## Inherit from the common tree product makefile
 $(call inherit-product, device/amlogic/g12-common/g12.mk)

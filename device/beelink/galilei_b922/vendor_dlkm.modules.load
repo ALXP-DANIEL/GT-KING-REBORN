@@ -43,6 +43,7 @@ hid-wiimote.ko
 amlogic-audio-utils.ko
 amlogic-dvb-demux.ko
 amlogic-dvb-ci.ko
+rtc-hym8563.ko
 amlogic-rtc.ko
 amlogic-pcie.ko
 user_fault.ko

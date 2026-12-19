@@ -24,6 +24,8 @@ function pre_defconfig_cmds() {
 			${ROOT_DIR}/${KERNEL_DIR}/../common_drivers/arch/arm64/configs/amlogic_common.defconfig \
 			${ROOT_DIR}/${KERNEL_DIR}/../common_drivers/arch/arm64/configs/amlogic_g12.fragment \
 			${EXTRA_FRAGS}
+	# The generic G12 fragment disables the board's external I2C clock.
+	"${ROOT_DIR}/${KERNEL_DIR}/scripts/config" --file "${KCONFIG_DEFCONFIG}" -m RTC_DRV_HYM8563
 }
 export -f pre_defconfig_cmds
 PRE_DEFCONFIG_CMDS=pre_defconfig_cmds

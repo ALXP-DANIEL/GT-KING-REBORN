@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: Apache-2.0
+
+cc_defaults {
+    name: "b922_tee_defaults",
+    vendor: true,
+    compile_multilib: "32",
+    strip: { none: true },
+    shared_libs: ["libteec", "libc++"],
+}
+
+cc_prebuilt_binary {
+    name: "b922_tee_supplicant",
+    defaults: ["b922_tee_defaults"],
+    stem: "tee-supplicant",
+    srcs: ["bin/tee-supplicant"],
+    init_rc: ["etc/init/tee-supplicant.rc"],
+}
+
+cc_prebuilt_library_shared {
+    name: "b922_oemcrypto_vendor",
+    defaults: ["b922_tee_defaults"],
+    stem: "liboemcrypto_vendor",
+    srcs: ["lib/liboemcrypto_vendor.so"],
+    shared_libs: ["liblog", "libcrypto", "libcutils", "libutils", "libz"],
+    // The OEM blob retains SONAME liboemcrypto.so. The G12 shim owns that filename.
+    check_elf_files: false,
+}
+
+cc_prebuilt_library_shared {
+    name: "b922_secmem",
+    defaults: ["b922_tee_defaults"],
+    stem: "libsecmem",
+    srcs: ["lib/libsecmem.so"],
+    shared_libs: [
+        "libsecmem_shim",
+        "liblog",
+        "b922_amavutils",
+        "libcrypto",
+        "libcutils",
+        "libutils",
+        "libz",
+    ],
+}
+
+// B922 P0 SlimboxTV vendor/lib/libamavutils.so supplies tvp_mm_* to libsecmem.
+cc_prebuilt_library_shared {
+    name: "b922_amavutils",
+    vendor: true,
+    compile_multilib: "32",
+    stem: "libamavutils",
+    srcs: ["lib/libamavutils.so"],
+    strip: { none: true },
+    shared_libs: ["libutils", "libcutils", "libbinder", "liblog", "libui", "libc++"],
+}

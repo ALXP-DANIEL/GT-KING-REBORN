@@ -1,0 +1,221 @@
+From 92c2b068878b916f13a37539a2a75df45558d148 Mon Sep 17 00:00:00 2001
+From: GT-King maintenance <maintenance@localhost>
+Date: Fri, 18 Dec 2026 12:03:00 +0800
+Subject: [PATCH] TvSettings: Confirm destructive actions and limit document
+ reads
+
+---
+ Settings/res/values/spoofing_hub_strings.xml  |  3 +
+ Settings/res/xml/spoofing_hub.xml             |  7 ++
+ .../settings/system/SpoofingHubFragment.java  | 76 ++++++++++++++-----
+ 3 files changed, 66 insertions(+), 20 deletions(-)
+
+diff --git a/Settings/res/values/spoofing_hub_strings.xml b/Settings/res/values/spoofing_hub_strings.xml
+index d611dfd..fced5a8 100644
+--- a/Settings/res/values/spoofing_hub_strings.xml
++++ b/Settings/res/values/spoofing_hub_strings.xml
+@@ -36,4 +36,7 @@
+     <string name="spoofing_import_failed">Import failed</string>
+     <string name="spoofing_cleared">Cleared</string>
+     <string name="spoofing_reset_done">Spoofing Hub defaults restored</string>
++    <string name="spoofing_confirm_clear">Remove the imported keybox? This cannot be undone.</string>
++    <string name="spoofing_confirm_reset">Restore the seven switches to their defaults? Imported files will be kept.</string>
++    <string name="spoofing_clear_failed">Could not clear imported data</string>
+ </resources>
+diff --git a/Settings/res/xml/spoofing_hub.xml b/Settings/res/xml/spoofing_hub.xml
+index 58d0bfc..1afdfd4 100644
+--- a/Settings/res/xml/spoofing_hub.xml
++++ b/Settings/res/xml/spoofing_hub.xml
+@@ -4,11 +4,13 @@
+ 
+     <PreferenceCategory android:title="@string/spoofing_integrity_category">
+         <SwitchPreference
++            android:persistent="false"
+             android:key="spoof_trickystore_enabled"
+             android:title="@string/spoofing_trickystore_title"
+             android:summary="@string/spoofing_trickystore_summary"
+             android:defaultValue="true" />
+         <SwitchPreference
++            android:persistent="false"
+             android:key="spoof_pif_enabled"
+             android:title="@string/spoofing_pif_title"
+             android:summary="@string/spoofing_pif_summary"
+@@ -23,26 +25,31 @@
+ 
+     <PreferenceCategory android:title="@string/spoofing_identity_category">
+         <SwitchPreference
++            android:persistent="false"
+             android:key="pi_pp_spoof"
+             android:title="@string/spoofing_pixel_props_title"
+             android:summary="@string/spoofing_pixel_props_summary"
+             android:defaultValue="true" />
+         <SwitchPreference
++            android:persistent="false"
+             android:key="per_apps_device_spoof_enabled"
+             android:title="@string/spoofing_per_app_title"
+             android:summary="@string/spoofing_per_app_summary"
+             android:defaultValue="false" />
+         <SwitchPreference
++            android:persistent="false"
+             android:key="pi_tensor_spoof"
+             android:title="@string/spoofing_tensor_title"
+             android:summary="@string/spoofing_tensor_summary"
+             android:defaultValue="false" />
+         <SwitchPreference
++            android:persistent="false"
+             android:key="pi_photos_spoof"
+             android:title="@string/spoofing_photos_title"
+             android:summary="@string/spoofing_photos_summary"
+             android:defaultValue="true" />
+         <SwitchPreference
++            android:persistent="false"
+             android:key="pi_snapchat_spoof"
+             android:title="@string/spoofing_snapchat_title"
+             android:summary="@string/spoofing_snapchat_summary"
+diff --git a/Settings/src/com/android/tv/settings/system/SpoofingHubFragment.java b/Settings/src/com/android/tv/settings/system/SpoofingHubFragment.java
+index fe61175..58439c0 100644
+--- a/Settings/src/com/android/tv/settings/system/SpoofingHubFragment.java
++++ b/Settings/src/com/android/tv/settings/system/SpoofingHubFragment.java
+@@ -16,6 +16,7 @@
+ package com.android.tv.settings.system;
+ 
+ import android.app.Activity;
++import android.app.AlertDialog;
+ import android.app.ActivityManager;
+ import android.content.ContentResolver;
+ import android.content.Context;
+@@ -60,6 +61,8 @@ public class SpoofingHubFragment extends SettingsPreferenceFragment {
+     private static final String KEY_KEYBOX_CLEAR = "spoof_keybox_clear";
+     private static final String KEY_RESET = "spoof_reset_defaults";
+ 
++    private static final int MAX_DOCUMENT_BYTES = 256 * 1024;
++    private AlertDialog mConfirmation;
+     private Preference mKeyboxImportPref;
+     private Preference mPifImportPref;
+ 
+@@ -67,14 +70,6 @@ public class SpoofingHubFragment extends SettingsPreferenceFragment {
+     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
+         setPreferencesFromResource(R.xml.spoofing_hub, null);
+ 
+-        bindSystemSwitch(KEY_TRICKYSTORE, true);
+-        bindSystemSwitch(KEY_PIF, true);
+-        bindSecureSwitch(KEY_PIXEL_PROPS, Settings.Secure.PI_PP_SPOOF, true);
+-        bindSecureSwitch(KEY_PER_APP, Settings.Secure.PER_APPS_DEVICE_SPOOF_ENABLED, false);
+-        bindSecureSwitch(KEY_TENSOR, "pi_tensor_spoof", false);
+-        bindSecureSwitch(KEY_PHOTOS, Settings.Secure.PI_PHOTOS_SPOOF, true);
+-        bindSecureSwitch(KEY_SNAPCHAT, Settings.Secure.PI_SNAPCHAT_SPOOF, false);
+-
+         mKeyboxImportPref = findPreference(KEY_KEYBOX_IMPORT);
+         if (mKeyboxImportPref != null) {
+             mKeyboxImportPref.setOnPreferenceClickListener(p -> {
+@@ -94,14 +89,8 @@ public class SpoofingHubFragment extends SettingsPreferenceFragment {
+         Preference clearKeybox = findPreference(KEY_KEYBOX_CLEAR);
+         if (clearKeybox != null) {
+             clearKeybox.setOnPreferenceClickListener(p -> {
+-                try {
+-                    ActivityManager.getService().setSpoofTrickyStoreKeyBox("");
+-                    Toast.makeText(getContext(), R.string.spoofing_cleared, Toast.LENGTH_SHORT).show();
+-                    refreshSummaries();
+-                } catch (Exception e) {
+-                    Log.e(TAG, "Failed to clear keybox", e);
+-                    Toast.makeText(getContext(), R.string.spoofing_import_failed, Toast.LENGTH_SHORT).show();
+-                }
++                confirm(R.string.spoofing_keybox_clear_title, R.string.spoofing_confirm_clear,
++                        this::clearImportedData);
+                 return true;
+             });
+         }
+@@ -109,14 +98,58 @@ public class SpoofingHubFragment extends SettingsPreferenceFragment {
+         Preference resetPref = findPreference(KEY_RESET);
+         if (resetPref != null) {
+             resetPref.setOnPreferenceClickListener(p -> {
+-                resetDefaults();
++                confirm(R.string.spoofing_reset_title, R.string.spoofing_confirm_reset,
++                        this::resetDefaults);
+                 return true;
+             });
+         }
++    }
++
++    @Override
++    public void onResume() {
++        super.onResume();
++        bindSystemSwitch(KEY_TRICKYSTORE, true);
++        bindSystemSwitch(KEY_PIF, true);
++        bindSecureSwitch(KEY_PIXEL_PROPS, Settings.Secure.PI_PP_SPOOF, true);
++        bindSecureSwitch(KEY_PER_APP, Settings.Secure.PER_APPS_DEVICE_SPOOF_ENABLED, false);
++        bindSecureSwitch(KEY_TENSOR, "pi_tensor_spoof", false);
++        bindSecureSwitch(KEY_PHOTOS, Settings.Secure.PI_PHOTOS_SPOOF, true);
++        bindSecureSwitch(KEY_SNAPCHAT, Settings.Secure.PI_SNAPCHAT_SPOOF, false);
+ 
+         refreshSummaries();
+     }
+ 
++    private void confirm(int title, int message, Runnable action) {
++        if (mConfirmation != null) mConfirmation.dismiss();
++        mConfirmation = new AlertDialog.Builder(requireContext())
++                .setTitle(title)
++                .setMessage(message)
++                .setNegativeButton(android.R.string.cancel, null)
++                .setPositiveButton(android.R.string.ok, (dialog, which) -> action.run())
++                .show();
++        mConfirmation.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus();
++    }
++
++    @Override
++    public void onDestroyView() {
++        if (mConfirmation != null) {
++            mConfirmation.dismiss();
++            mConfirmation = null;
++        }
++        super.onDestroyView();
++    }
++
++    private void clearImportedData() {
++        try {
++            ActivityManager.getService().setSpoofTrickyStoreKeyBox("");
++            Toast.makeText(getContext(), R.string.spoofing_cleared, Toast.LENGTH_SHORT).show();
++            refreshSummaries();
++        } catch (Exception e) {
++            Log.e(TAG, "Failed to clear keybox", e);
++            Toast.makeText(getContext(), R.string.spoofing_clear_failed, Toast.LENGTH_SHORT).show();
++        }
++    }
++
+     private void bindSystemSwitch(String key, boolean def) {
+         SwitchPreference pref = findPreference(key);
+         if (pref == null) return;
+@@ -155,7 +188,9 @@ public class SpoofingHubFragment extends SettingsPreferenceFragment {
+     @Override
+     public void onActivityResult(int requestCode, int resultCode, Intent data) {
+         super.onActivityResult(requestCode, resultCode, data);
+-        if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) return;
++        if (requestCode != REQ_IMPORT_KEYBOX && requestCode != REQ_IMPORT_PIF) return;
++        if (!isAdded() || resultCode != Activity.RESULT_OK || data == null || data.getData() == null) return;
++        if (!ContentResolver.SCHEME_CONTENT.equals(data.getData().getScheme())) return;
+         String content = readUriText(data.getData());
+         if (TextUtils.isEmpty(content)) {
+             Toast.makeText(getContext(), R.string.spoofing_import_failed, Toast.LENGTH_SHORT).show();
+@@ -175,7 +210,7 @@ public class SpoofingHubFragment extends SettingsPreferenceFragment {
+             Toast.makeText(getContext(), R.string.spoofing_import_success, Toast.LENGTH_SHORT).show();
+             refreshSummaries();
+         } catch (Exception e) {
+-            Log.e(TAG, "Import failed for requestCode=" + requestCode, e);
++            Log.e(TAG, "Import failed");
+             Toast.makeText(getContext(), R.string.spoofing_import_failed, Toast.LENGTH_SHORT).show();
+         }
+     }
+@@ -187,11 +222,12 @@ public class SpoofingHubFragment extends SettingsPreferenceFragment {
+             byte[] buf = new byte[4096];
+             int n;
+             while ((n = in.read(buf)) > 0) {
++                if (n > MAX_DOCUMENT_BYTES - out.size()) return null;
+                 out.write(buf, 0, n);
+             }
+             return out.toString(StandardCharsets.UTF_8);
+         } catch (Exception e) {
+-            Log.e(TAG, "Failed reading URI " + uri, e);
++            Log.e(TAG, "Could not read selected document");
+             return null;
+         }
+     }

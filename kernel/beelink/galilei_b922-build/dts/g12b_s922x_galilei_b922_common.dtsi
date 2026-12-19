@@ -8,6 +8,45 @@
 #include "mesong12b_drm.dtsi"
 #include "partition_mbox_dynamic_deadpool.dtsi"
 
+/* Both stock B922 DTBs have a 16 MiB rsv immediately after boot.
+ * Deadpool splits that space between frp and rsv. Keep the stock prefix
+ * intact and allocate the new frp after tee, before the raw second stage.
+ */
+&partitions {
+	parts = <16>;
+	part-7 = <&rsv>;
+	part-8 = <&metadata>;
+	part-9 = <&vbmeta>;
+	part-10 = <&tee>;
+	part-11 = <&frp>;
+	part-12 = <&bl33>;
+	part-13 = <&super>;
+	part-14 = <&cache>;
+	part-15 = <&data>;
+
+	bl33: bl33 {
+		pname = "bl33";
+		size = <0x0 0x200000>;
+		mask = <1>;
+	};
+};
+
+/* U-Boot merges cache into its fixed table before env and logo. Both
+ * stock revisions allocate 1120 MiB here, regardless of part-14 order.
+ */
+&cache {
+	size = <0x0 0x46000000>;
+};
+
+&rsv {
+	size = <0x0 0x1000000>;
+};
+
+&super {
+	/* 3 GiB + 4 MiB overhead. Keep data at the stock B922 offset. */
+	size = <0x0 0xc0400000>;
+};
+
 / {
 	interrupt-parent = <&gic>;
 	#address-cells = <2>;
@@ -23,6 +62,8 @@
 		i2c1 = &i2c1;
 		i2c2 = &i2c2;
 		i2c3 = &i2c3;
+		rtc0 = &hym8563;
+		rtc1 = "/rtc";
 		i2c4 = &i2c_AO;
 		tsensor0 = &p_tsensor;
 		tsensor1 = &d_tsensor;
@@ -886,6 +927,14 @@
 	pinctrl-0=<&i2c3_master_pins2>;
 	clock-frequency = <100000>; /* default 100k */
 
+	/* Both P0 revisions have a battery-backed RTC on this bus. */
+	hym8563: rtc@51 {
+		compatible = "haoyu,hym8563";
+		reg = <0x51>;
+		#clock-cells = <0>;
+		status = "okay";
+	};
+
 	/* for ref board */
 	ad82584f_62: ad82584f_62@31 {
 		compatible = "ESMT, ad82584f";
@@ -1442,6 +1491,17 @@
 	status = "okay";
 	/** 0: normal, 1: otg+dwc3 host only, 2: otg+dwc3 device only*/
 	controller-type = <3>;
+};
+
+/* GT-King W400 external RTL8211F. Use MDIO polling for link changes. */
+&ext_mdio {
+	external_phy: ethernet-phy@0 {
+		reg = <0>;
+		max-speed = <1000>;
+		reset-gpios = <&gpio GPIOZ_15 (GPIO_ACTIVE_LOW | GPIO_OPEN_DRAIN)>;
+		reset-assert-us = <10000>;
+		reset-deassert-us = <80000>;
+	};
 };
 
 &ethmac {

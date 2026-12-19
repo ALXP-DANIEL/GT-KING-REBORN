@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
+  <include name="manifests/snippets/kernel-5.15.xml" />
   <!-- LineageOS 24.0 Amlogic G12 common & kernel-5.15 stack -->
   <project name="LineageOS/android_device_amlogic_common" path="device/amlogic/common" remote="github" revision="lineage-24.0" />
   <project name="LineageOS/android_device_amlogic_g12-common" path="device/amlogic/g12-common" remote="github" revision="lineage-24.0" />
   <project name="LineageOS/android_device_amlogic_sepolicy" path="device/amlogic/sepolicy" remote="github" revision="lineage-24.0" />
 
-  <project name="LineageOS/android_hardware_amlogic_tools_dtbtool" path="hardware/amlogic/tools/dtbtool" remote="github" revision="lineage-24.0" />
+  <project name="LineageOS/android_hardware_amlogic_tools_dtbtool" path="hardware/amlogic/tools/dtbtool" remote="github" revision="lineage-24.0">
+    <linkfile src="BUILD.bazel" dest="kernel/platform/kernel-5.15/tools/dtbtool/BUILD.bazel" />
+    <linkfile src="dtbTool.c" dest="kernel/platform/kernel-5.15/tools/dtbtool/dtbTool.c" />
+  </project>
   <project name="LineageOS/android_hardware_amlogic_tools_imagepacker" path="hardware/amlogic/tools/imagepacker" remote="github" revision="lineage-24.0" />
   <project name="LineageOS/android_hardware_amlogic_tools_respacker" path="hardware/amlogic/tools/respacker" remote="github" revision="lineage-24.0" />
   <project name="LineageOS/android_hardware_amlogic_u-boot" path="hardware/amlogic/u-boot" remote="github" revision="lineage-24.0" />

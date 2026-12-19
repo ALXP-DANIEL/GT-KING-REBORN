@@ -1,5 +1,6 @@
 # Auto-fetched whole MindTheGapps ATV-gtv tree (via scripts/fetch-googletv.sh)
 device/beelink/galilei_b922/googletv/prebuilt/
+device/beelink/galilei_b922/googletv/.stage.*/
 .cache/
 
 # OS / Python / build noise

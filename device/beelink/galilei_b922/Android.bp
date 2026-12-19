@@ -4,4 +4,8 @@
 //
 
 soong_namespace {
+    imports: [
+        "vendor/amlogic/g12-common",
+        "device/amlogic/g12-common/compat/drm",
+    ],
 }

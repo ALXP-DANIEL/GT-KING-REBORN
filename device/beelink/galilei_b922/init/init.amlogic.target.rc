@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Imported after init.amlogic.board.rc. Its CPU 3 and 2-3 masks select
+# performance cores on G12B. CPUs 0-1 are the Cortex-A53 cluster.
+on property:sys.boot_completed=1
+    write /dev/cpuset/background/cpus 0-1
+    write /dev/cpuset/restricted/cpus 0-1
+    write /dev/cpuset/system-background/cpus 0-1

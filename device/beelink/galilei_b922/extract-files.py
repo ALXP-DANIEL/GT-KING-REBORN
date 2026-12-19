@@ -9,16 +9,16 @@ from extract_utils.main import (
     ExtractUtilsModule,
 )
 
-namespace_imports = [
-    'vendor/amlogic/g12-common',
-]
 
+# Factory images are generated locally after extraction. Registering them
+# with extract-utils would add mandatory radio dependencies to normal OTAs.
 module = ExtractUtilsModule(
     'galilei_b922',
     'beelink',
-    add_firmware_proprietary_file=True,
+    namespace_imports=['vendor/amlogic/g12-common'],
 )
 
 if __name__ == '__main__':
-    utils = ExtractUtils.device_with_common(module, '../amlogic/g12-common', module.vendor)
+    # The manifest already provides vendor/amlogic/g12-common.
+    utils = ExtractUtils.device(module)
     utils.run()

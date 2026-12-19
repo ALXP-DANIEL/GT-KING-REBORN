@@ -15,35 +15,91 @@ CMD="${1:-setup}"
 
 case "$CMD" in
   setup)
+    PLATFORM="$TOP/kernel/platform/kernel-5.15"
+    if [ ! -f "$TOP/.repo/manifests/snippets/kernel-5.15.xml" ]; then
+      echo "Run repo init for LineageOS 24.0 first. Missing kernel-5.15 manifest in $TOP." >&2
+      exit 1
+    fi
+    if [ "$(cd "$TOP" && pwd -P)" = "$(cd "$ROOT" && pwd -P)" ]; then
+      echo "TOP must be a separate LineageOS checkout" >&2
+      exit 1
+    fi
     mkdir -p "$TOP/.repo/local_manifests"
-    cp -f "$ROOT/local_manifests/galilei_b922.xml" "$TOP/.repo/local_manifests/galilei_b922.xml"
+    # Existing Lineage checkouts may already include this snippet via roomservice.
+    python3 - "$ROOT/local_manifests/galilei_b922.xml" "$TOP/.repo/local_manifests" <<'PYMANIFEST'
+from pathlib import Path
+import shutil
+import tempfile
+import sys
+import xml.etree.ElementTree as ET
+
+src, directory = map(Path, sys.argv[1:])
+dst = directory / src.name
+if directory.is_symlink() or dst.is_symlink() or (dst.exists() and not dst.is_file()):
+    sys.exit(f"Refusing to replace redirected or non-file manifest: {dst}")
+manifest = ET.parse(src)
+include = manifest.find("include")
+for other in directory.glob("*.xml"):
+    if other != dst and any(node.get("name") == include.get("name")
+                            for node in ET.parse(other).findall("include")):
+        manifest.getroot().remove(include)
+        break
+payload = ET.tostring(manifest.getroot(), encoding="utf-8", xml_declaration=True)
+if not dst.exists() or dst.read_bytes() != payload:
+    with tempfile.TemporaryDirectory(prefix=".b922-stage-", dir=directory) as staging:
+        staged = Path(staging) / dst.name
+        staged.write_bytes(payload)
+        if dst.exists():
+            backup = Path(tempfile.mkdtemp(prefix="b922-backup-", dir=directory.parent))
+            shutil.copy2(dst, backup / dst.name)
+            print(f"Previous local manifest saved under {backup}")
+        staged.replace(dst)
+PYMANIFEST
     echo "[1/3] Installed local manifest: $TOP/.repo/local_manifests/galilei_b922.xml"
 
-    mkdir -p "$TOP/device/beelink" "$TOP/kernel/platform/kernel-5.15/vendor/beelink"
-    rm -rf "$TOP/device/beelink/galilei_b922" "$TOP/kernel/platform/kernel-5.15/vendor/beelink/galilei_b922-build"
-    cp -a "$ROOT/device/beelink/galilei_b922" "$TOP/device/beelink/galilei_b922"
-    cp -a "$ROOT/kernel/beelink/galilei_b922-build" "$TOP/kernel/platform/kernel-5.15/vendor/beelink/galilei_b922-build"
-    echo "[2/3] Installed device tree and kernel-5.15 Kleaf build dir (real copies, not symlinks)."
-
-    DTS_DST="$TOP/kernel/platform/kernel-5.15/vendor/amlogic/common_drivers/arch/arm64/boot/dts/amlogic"
-    if [ -d "$DTS_DST" ]; then
-      cp -f "$ROOT/kernel/beelink/galilei_b922-build/dts/"*.dts* "$DTS_DST/"
-      echo "[3/3] Copied B922 Rev A/B 5.15 DTS files into $DTS_DST"
-    else
-      echo "[3/3] Note: $DTS_DST does not exist yet — run 'repo sync' then re-run 'setup' to copy DTS files."
+    for file in tools/bazel tools/dtbtool/BUILD.bazel tools/dtbtool/dtbTool.c \
+        vendor/amlogic/kernel/kernel_platform.bzl \
+        vendor/amlogic/common_drivers/arch/arm64/boot/dts/amlogic/mesong12b.dtsi; do
+      if [ ! -f "$PLATFORM/$file" ]; then
+        echo "Missing $PLATFORM/$file. Run repo sync, then repeat setup."
+        exit 0
+      fi
+    done
+    if [ "${WITH_GOOGLETV-true}" = true ]; then
+      bash "$ROOT/scripts/fetch-googletv.sh"
+      echo "[2/3] Verified Google TV inputs."
     fi
-    bash "$ROOT/scripts/fetch-googletv.sh"
+    python3 "$ROOT/scripts/install-b922.py" "$TOP"
+    echo "[3/3] Installed device tree, Kleaf sources and Rev A/B device trees."
     if [ "${WITH_KSU:-false}" = "true" ]; then
       TOP="$TOP" bash "$ROOT/scripts/setup-ksu-next.sh"
     fi
-    if [ -d "$TOP/frameworks/base" ]; then
-      TOP="$TOP" bash "$ROOT/scripts/apply-spoofing-hub.sh"
+    # The separate optional patch series creates commits in multiple repositories.
+    # Setup must leave those repositories untouched.
+    ;;
+
+  graphics)
+    device="$TOP/device/beelink/galilei_b922"
+    vendor="$TOP/vendor/beelink/galilei_b922"
+    if [ ! -f "$device/extract-files.py" ] || [ ! -d "$TOP/tools/extract-utils/extract_utils" ]; then
+      echo "Run setup in a synced LineageOS tree first." >&2
+      exit 1
     fi
+    python3 -c 'import sys
+if sys.version_info < (3, 10):
+    sys.exit("Lineage extract-utils needs Python 3.10 or newer on PATH")'
+    if [ -n "${GRAPHICS_SOURCE:-}" ]; then
+      inputs=$(python3 "$ROOT/scripts/fetch-b922-graphics.py" --source "$GRAPHICS_SOURCE")
+    else
+      inputs=$(python3 "$ROOT/scripts/fetch-b922-graphics.py")
+    fi
+    (cd "$device" && ./extract-files.py --no-cleanup "$inputs")
+    python3 "$ROOT/scripts/fetch-b922-graphics.py" --installed "$vendor"
     ;;
 
   patch-bl)
     BL_IN="${BL_IN:-$ROOT/../RND/stock-p0-b922/unpacked_img/bootloader.PARTITION}"
-    ENC_TOOL="${ENC_TOOL:-$TOP/hardware/amlogic/u-boot/fip/g12b/aml_encrypt_g12b}"
+    ENC_TOOL="${ENC_TOOL:-$TOP/hardware/amlogic/u-boot_build/fip-radxa-zero2/aml_encrypt_g12b}"
     OUT_DIR="${OUT_DIR:-$TOP/out/b922-patched-bl}"
     if [ ! -f "$BL_IN" ]; then
       echo "ERROR: B922 stock bootloader not found at $BL_IN (set BL_IN=...)" >&2
@@ -59,14 +115,30 @@ case "$CMD" in
     echo "Installed patched B922 DDR4 bootloader -> $TOP/vendor/beelink/galilei_b922/radio/bootloader.img"
     ;;
 
-  build)
+  build-bl33)
+    TOP="$TOP" bash "$ROOT/device/beelink/galilei_b922/build_u-boot.sh" "${@:2}"
+    ;;
+  prepare-radio)
+    python3 "$ROOT/scripts/prepare-radio.py" "${BL33_IN:?Set BL33_IN to a raw B922 second-stage u-boot.bin}" \
+        "$TOP/vendor/beelink/galilei_b922/radio"
+    ;;
+
+  build|factory)
+    radio="$TOP/vendor/beelink/galilei_b922/radio"
+    targets=(bacon)
+    if [ "$CMD" = factory ] || { [ -f "$radio/bootloader.img" ] && [ -f "$radio/bl33.img" ] && [ -f "$radio/misc.img" ]; }; then
+      python3 "$ROOT/scripts/prepare-radio.py" --check "$radio"
+      targets+=(aml_install aml_upgrade)
+    else
+      echo "Incomplete factory inputs. Building ROM only."
+    fi
+    python3 "$ROOT/scripts/fetch-b922-graphics.py" --installed "$TOP/vendor/beelink/galilei_b922"
     cd "$TOP"
     set +u
     # shellcheck disable=SC1091
     source build/envsetup.sh
     breakfast galilei_b922 userdebug
-    set -u
-    mka bacon aml_upgrade
+    mka "${targets[@]}"
     ;;
 
   multidtb)
@@ -77,7 +149,7 @@ case "$CMD" in
     ;;
 
   *)
-    echo "Usage: TOP=/path/to/lineage-24.0 $0 {setup|patch-bl|build|multidtb}" >&2
+    echo "Usage: TOP=/path/to/lineage-24.0 $0 {setup|graphics|patch-bl|build-bl33|prepare-radio|build|factory|multidtb}" >&2
     exit 1
     ;;
 esac

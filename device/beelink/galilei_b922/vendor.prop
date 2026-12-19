@@ -10,8 +10,6 @@ vendor.media.support.dolbyvision=false
 persist.vendor.audio.passthrough=true
 
 ## HDMI / Display / Auto Frame Rate
-ro.vendor.platform.hdmi.device_type=4
-ro.vendor.platform.need.display.hdmicec=true
 ro.vendor.platform.support.over.4k30=true
 ro.vendor.platform.support.hdr10=true
 ro.vendor.platform.support.hlg=true
