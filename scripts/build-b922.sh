@@ -70,7 +70,10 @@ PYMANIFEST
       echo "[2/3] Verified Google TV inputs."
     fi
     python3 "$ROOT/scripts/install-b922.py" "$TOP"
-    echo "[3/3] Installed device tree, Kleaf sources and Rev A/B device trees."
+    if [ "${WITH_GOOGLETV-true}" = true ]; then
+      python3 "$ROOT/scripts/patch-adservices-visibility.py" "$TOP"
+    fi
+    echo "[3/3] Installed device tree, Kleaf sources, Rev A/B device trees and Google TV dependencies."
     if [ "${WITH_KSU:-false}" = "true" ]; then
       TOP="$TOP" bash "$ROOT/scripts/setup-ksu-next.sh"
     fi
@@ -124,6 +127,10 @@ if sys.version_info < (3, 10):
     ;;
 
   build|factory)
+    if [ "${WITH_GOOGLETV-true}" = true ]; then
+      # Reapply after repo sync so Soong can resolve TVDreamX's optional library.
+      python3 "$ROOT/scripts/patch-adservices-visibility.py" "$TOP"
+    fi
     radio="$TOP/vendor/beelink/galilei_b922/radio"
     targets=(bacon)
     if [ "$CMD" = factory ] || { [ -f "$radio/bootloader.img" ] && [ -f "$radio/bl33.img" ] && [ -f "$radio/misc.img" ]; }; then
