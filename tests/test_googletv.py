@@ -60,6 +60,30 @@ echo "uses-library-not-required:'androidx.window.sidecar'"
         self.assertFalse(list(self.pre.parent.glob(".stage.*")))
         return run.stderr
 
+    def test_private_gms_resource_diagnostics(self):
+        self.fixture()
+        with zipfile.ZipFile(self.zip, "a") as z:
+            z.writestr(
+                "system/product/priv-app/PrebuiltGmsCorePano/PrebuiltGmsCorePano.apk",
+                z.read("system/product/overlay/ExampleOverlay.apk"),
+            )
+        self.checksum.write_text(hashlib.sha256(self.zip.read_bytes()).hexdigest())
+        self.aapt.write_text(self.aapt.read_text() + """
+echo "$3: warn: invalid type name 'LEMON_languages' for type with ID 26." >&2
+echo "$3: warn: invalid type name 'LEMON_transformed_from_plurals' for type with ID 27." >&2
+echo "$3: warn: invalid type name 'LEMON_transformed_from_string' for type with ID 28." >&2
+echo "$3: warn: unrelated" >&2
+""")
+        log = self.install()
+        self.assertNotIn("PrebuiltGmsCorePano.apk: warn: invalid type name", log)
+        self.assertIn("PrebuiltGmsCorePano.apk: warn: unrelated", log)
+        for diagnostic in (
+            "LEMON_languages",
+            "LEMON_transformed_from_plurals",
+            "LEMON_transformed_from_string",
+        ):
+            self.assertIn(f"TVLauncherXPrebuilt.apk: warn: invalid type name '{diagnostic}'", log)
+
     def test_preserved_apks_and_repeat_install(self):
         self.fixture()
         self.install()
