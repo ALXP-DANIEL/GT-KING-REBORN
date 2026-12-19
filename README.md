@@ -75,6 +75,7 @@ verification. No hardware-backed attestation or DRM level has been verified.
   - `apply-spoofing-hub.sh` — Applies the local patch series and skips matching subjects in the last 25 commits
   - `build-b922.sh` — Setup, bootloader patching, build, and multi-DTB helper
   - `fetch-googletv.sh` — Auto-fetches, SHA-256 verifies, and bakes the entire `MindTheGapps-17.0.0-arm-ATV-gtv` zip (Google TV Home `TVLauncherX`, Ambient Mode `TVDreamX`, Gboard TV, Play Store, GmsCore, Assistant, Setup Wizard, `tvsystem.jar`, Amati XMLs, and all 7 Google TV Settings RRO overlays)
+  - `patch-adservices-visibility.py` — Adds a package-scoped Soong visibility exception for the B922 Google TV prebuilt without changing other AdServices visibility entries
   - `patch-b922-bl33-env.py` + `hook.py` — Patches the 130-byte `bl33` chain-load hook into the 147-byte default `preboot=` of `B922` `bootloader.PARTITION` (17 bytes slack)
   - `make-b922-multidtb.py` — Packs Rev A (`g12b_w400_a`) + Rev B (`g12b_w400_b`) DTBs into an Amlogic `AML_` multi-DTB v2 image
 
@@ -139,6 +140,13 @@ synced SDK tool or an executable on PATH. Set `AAPT2` to an explicit SDK
 build-tools executable for standalone or offline generation. A failed
 verification leaves the previous installation in place. Use `FORCE=1` to
 refresh a cached release or `MTG_ZIP` for an offline build.
+
+When Google TV is enabled, setup and the build helper also apply an idempotent,
+package-scoped visibility entry to the synced
+`packages/modules/AdServices/adservices/framework/Android.bp` for
+`TVDreamXPrebuilt`. Existing AdServices visibility entries are preserved.
+Repeat setup after `repo sync`; the build helper also checks and reapplies the
+change immediately before invoking the Android build.
 
 ### Host checks
 
