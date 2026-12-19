@@ -147,7 +147,22 @@ def uses_libraries(apk_path):
         sys.exit("Set AAPT2 to the Android SDK build-tools aapt2 executable")
     result = subprocess.run([aapt2, "dump", "badging", apk_path], capture_output=True,
                             text=True, encoding="utf-8")
+    valid_badging = result.returncode == 0 and result.stdout.startswith("package:")
+    private_gms_warnings = {
+        f"{apk_path}: warn: invalid type name 'LEMON_{name}' for type with ID {number}."
+        for number, name in (
+            (26, "languages"),
+            (27, "transformed_from_plurals"),
+            (28, "transformed_from_string"),
+        )
+    }
     for warning in dict.fromkeys(result.stderr.splitlines()):
+        # aapt2's badging parser can report private GMS resource-table names.
+        # We only consume manifest libraries; suppress only these known warnings
+        # for this APK, and only when badging itself succeeded.
+        if (apk_path.name == "PrebuiltGmsCorePano.apk" and valid_badging
+                and warning in private_gms_warnings):
+            continue
         print(warning, file=sys.stderr)
     if result.returncode or not result.stdout.startswith("package:"):
         sys.exit(f"Unable to read APK manifest: {apk_path.name}")
