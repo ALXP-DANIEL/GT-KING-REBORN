@@ -1,34 +1,59 @@
 #!/usr/bin/env bash
-# Integrate (or remove) KernelSU-Next in Amlogic GKI kernel-5.15 for galilei_b922.
-#
-# Usage:
-#   TOP=~/android/lineage-24.0 bash scripts/setup-ksu-next.sh
-#   TOP=~/android/lineage-24.0 KSU_REF=next bash scripts/setup-ksu-next.sh
-#   TOP=~/android/lineage-24.0 bash scripts/setup-ksu-next.sh --cleanup
-#
+# Pin the B922 built-in driver. Never run a remote setup script.
 set -euo pipefail
-
-TOP="${TOP:?Set TOP=/path/to/lineage-24.0}"
-KDIR="$TOP/kernel/platform/kernel-5.15/vendor/amlogic/kernel"
-SETUP_URL="https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh"
-
-if [ ! -d "$KDIR/drivers" ]; then
-  echo "ERROR: Amlogic kernel-5.15 tree not found at $KDIR (run repo sync first)." >&2
-  exit 1
+kernel="${TOP:?Set TOP to the Android checkout}/kernel/platform/kernel-5.15/vendor/amlogic/kernel"
+revision=4c706b5938665866ebe16944a481a7b91e3396af
+cd "$kernel"
+[[ -f drivers/Makefile && -f drivers/Kconfig ]] || { echo "Missing kernel drivers. Run repo sync." >&2; exit 1; }
+if [[ ! -e KernelSU-Next && ! -L KernelSU-Next ]]; then
+    git clone --branch v3.4.2 --single-branch https://github.com/KernelSU-Next/KernelSU-Next.git KernelSU-Next
 fi
-
-cd "$KDIR"
-if [ "${1:-}" = "--cleanup" ]; then
-  echo "[ksu-next] Removing KernelSU-Next from $KDIR..."
-  curl -fsSL "$SETUP_URL" | bash -s -- --cleanup
-  exit 0
+if [[ -L KernelSU-Next || ! -d KernelSU-Next/.git ||
+      "$(git -C KernelSU-Next rev-parse HEAD)" != "$revision" ]] ||
+      ! git -C KernelSU-Next diff --quiet HEAD -- kernel; then
+    echo "Expected unmodified KernelSU-Next v3.4.2 ($revision). Existing checkout preserved." >&2
+    exit 1
 fi
+python3 - <<'PY'
+from pathlib import Path
+import tempfile
 
-echo "[ksu-next] Installing KernelSU-Next (${KSU_REF:-latest tag}) into $KDIR..."
-if [ -n "${KSU_REF:-}" ]; then
-  curl -fsSL "$SETUP_URL" | bash -s -- "$KSU_REF"
-else
-  curl -fsSL "$SETUP_URL" | bash -
-fi
+driver = Path("KernelSU-Next/kernel")
+link = Path("drivers/kernelsu")
+target = "../KernelSU-Next/kernel"
+if not all((driver / name).is_file() for name in ("Kconfig", "Kbuild")):
+    raise SystemExit("Incomplete KernelSU-Next source")
+if link.is_symlink() and str(link.readlink()) != target or link.exists() and not link.is_symlink():
+    raise SystemExit(f"Conflicting driver at {link}")
+make, config = Path("drivers/Makefile"), Path("drivers/Kconfig")
+if make.is_symlink() or config.is_symlink():
+    raise SystemExit("Refusing redirected driver configuration")
+updates = {}
+for path, line in [(make, 'obj-$(CONFIG_KSU) += kernelsu/'),
+                   (config, 'source "drivers/kernelsu/Kconfig"')]:
+    text = path.read_text()
+    entries = [s.strip() for s in text.splitlines() if 'kernelsu/' in s.lower()]
+    if entries == [line]:
+        continue
+    if entries:
+        raise SystemExit(f"Conflicting KernelSU entry in {path}")
+    if path == config:
+        before, marker, tail = text.rpartition("\nendmenu")
+        if not marker or tail.strip():
+            raise SystemExit("Unexpected drivers/Kconfig layout")
+        updates[path] = before + "\n" + line + marker + tail
+    else:
+        updates[path] = text.rstrip() + "\n\n" + line + "\n"
 
-echo "[ksu-next] Done. build.config.galilei_b922 will auto-merge ksu.fragment (CONFIG_KSU=y)."
+# Older setup runs could create a dangling nested link that breaks Bazel globs.
+nested = driver / "kernel"
+if nested.is_symlink() and str(nested.readlink()) == target and not nested.exists():
+    backup = Path(tempfile.mkdtemp(dir="KernelSU-Next/.git", prefix="b922-link-"))
+    nested.rename(backup / "kernel")
+    print("Preserved stale link under", backup)
+if not link.is_symlink():
+    link.symlink_to(target)
+for path, text in updates.items():
+    path.write_text(text)
+PY
+echo "B922 KernelSU-Next v3.4.2 ready."

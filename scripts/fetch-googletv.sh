@@ -279,7 +279,12 @@ for root, _, files in sorted(os.walk(sys_root)):
                 "include $(BUILD_PREBUILT)",
             ])
         else:
-            # Non-APK payloads, including XML, init scripts and tvsystem.jar.
+            # frameworks/opt/tv/tvsystem installs the SDK library and permission XML.
+            if rel_from_pre in {
+                "system/system_ext/framework/com.android.libraries.tv.tvsystem.jar",
+                "system/system_ext/etc/permissions/com.android.libraries.tv.tvsystem.xml",
+            }:
+                continue
             dst_sub = "/".join(sub)
             copy_files.append(f"device/beelink/galilei_b922/googletv/prebuilt/{rel_from_pre}:{out_var}/{dst_sub}")
 

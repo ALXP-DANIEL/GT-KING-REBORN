@@ -13,6 +13,11 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TOP="${TOP:?Set TOP=/path/to/lineage-24.0}"
 CMD="${1:-setup}"
 
+install_tv_settings() {
+    python3 "$ROOT/scripts/patch-adservices-visibility.py" "$TOP"
+    bash "$ROOT/scripts/install-tv-preview.sh" "$TOP"
+}
+
 case "$CMD" in
   setup)
     PLATFORM="$TOP/kernel/platform/kernel-5.15"
@@ -65,20 +70,12 @@ PYMANIFEST
         exit 0
       fi
     done
-    if [ "${WITH_GOOGLETV-true}" = true ]; then
-      bash "$ROOT/scripts/fetch-googletv.sh"
-      echo "[2/3] Verified Google TV inputs."
-    fi
+    bash "$ROOT/scripts/fetch-googletv.sh"
+    echo "[2/3] Verified Google TV inputs."
     python3 "$ROOT/scripts/install-b922.py" "$TOP"
-    if [ "${WITH_GOOGLETV-true}" = true ]; then
-      python3 "$ROOT/scripts/patch-adservices-visibility.py" "$TOP"
-    fi
-    echo "[3/3] Installed device tree, Kleaf sources, Rev A/B device trees and Google TV dependencies."
-    if [ "${WITH_KSU:-false}" = "true" ]; then
-      TOP="$TOP" bash "$ROOT/scripts/setup-ksu-next.sh"
-    fi
-    # The separate optional patch series creates commits in multiple repositories.
-    # Setup must leave those repositories untouched.
+    TOP="$TOP" bash "$ROOT/scripts/setup-ksu-next.sh"
+    install_tv_settings
+    echo "[3/3] Installed B922 board files, Google TV and the read-only Hub."
     ;;
 
   graphics)
@@ -126,26 +123,34 @@ if sys.version_info < (3, 10):
         "$TOP/vendor/beelink/galilei_b922/radio"
     ;;
 
-  build|factory)
-    if [ "${WITH_GOOGLETV-true}" = true ]; then
-      # Reapply after repo sync so Soong can resolve TVDreamX's optional library.
-      python3 "$ROOT/scripts/patch-adservices-visibility.py" "$TOP"
+  build)
+    vendor="$TOP/vendor/beelink/galilei_b922"
+    python3 "$ROOT/scripts/fetch-b922-graphics.py" --installed "$vendor"
+    python3 "$ROOT/scripts/prepare-radio.py" --check "$vendor/radio"
+    config=galilei_b922-build/build.config.galilei_b922
+    if ! cmp -s "$ROOT/kernel/beelink/$config" "$TOP/kernel/platform/kernel-5.15/vendor/beelink/$config"; then
+      echo "Missing or stale B922 kernel config. Run setup again." >&2
+      exit 1
     fi
-    radio="$TOP/vendor/beelink/galilei_b922/radio"
-    targets=(bacon)
-    if [ "$CMD" = factory ] || { [ -f "$radio/bootloader.img" ] && [ -f "$radio/bl33.img" ] && [ -f "$radio/misc.img" ]; }; then
-      python3 "$ROOT/scripts/prepare-radio.py" --check "$radio"
-      targets+=(aml_install aml_upgrade)
-    else
-      echo "Incomplete factory inputs. Building ROM only."
+    board=device/beelink/galilei_b922
+    for file in device.mk BoardConfig.mk googletv/googletv.mk; do
+      if ! cmp -s "$ROOT/$board/$file" "$TOP/$board/$file"; then
+        echo "Missing or stale $board/$file. Run setup again." >&2
+        exit 1
+      fi
+    done
+    if [ ! -s "$TOP/$board/googletv/prebuilt/googletv-generated.mk" ]; then
+      echo "Missing Google TV payload. Run setup again." >&2
+      exit 1
     fi
-    python3 "$ROOT/scripts/fetch-b922-graphics.py" --installed "$TOP/vendor/beelink/galilei_b922"
+    TOP="$TOP" bash "$ROOT/scripts/setup-ksu-next.sh"
+    install_tv_settings
     cd "$TOP"
     set +u
     # shellcheck disable=SC1091
     source build/envsetup.sh
     breakfast galilei_b922 userdebug
-    mka "${targets[@]}"
+    mka bacon aml_install aml_upgrade
     ;;
 
   multidtb)
@@ -156,7 +161,7 @@ if sys.version_info < (3, 10):
     ;;
 
   *)
-    echo "Usage: TOP=/path/to/lineage-24.0 $0 {setup|graphics|patch-bl|build-bl33|prepare-radio|build|factory|multidtb}" >&2
+    echo "Usage: TOP=/path/to/lineage-24.0 $0 {setup|graphics|patch-bl|build-bl33|prepare-radio|build|multidtb}" >&2
     exit 1
     ;;
 esac

@@ -50,20 +50,16 @@ WPA_SUPPLICANT_VERSION := VER_0_8_X
 
 # MindTheGapps is already in the product. Avoid reserving another 552 MB
 # for sideloaded add-ons. WITH_GMS would also select a separate GMS package.
-ifneq ($(WITH_GOOGLETV),false)
 WITHOUT_RESERVED_SIZE := true
-endif
 
 ## Include the common tree BoardConfig makefile
 include device/amlogic/g12-common/BoardConfigCommon.mk
 
 # Match Amlogic's bundled Google image format. Both G12 fstabs support
-# these read-only filesystems. Keep inherited ext4 defaults for plain ATV.
-ifneq ($(WITH_GOOGLETV),false)
+# these read-only filesystems.
 BOARD_PRODUCTIMAGE_FILE_SYSTEM_TYPE := erofs
 BOARD_SYSTEMIMAGE_FILE_SYSTEM_TYPE := erofs
 BOARD_SYSTEM_EXTIMAGE_FILE_SYSTEM_TYPE := erofs
-endif
 
 # Override the common 800 MiB default after inheritance. Match stock B922
 # and the DTB to keep the subsequent eMMC partition offsets unchanged.

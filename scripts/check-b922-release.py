@@ -92,6 +92,31 @@ def check_modules(target):
         require(not required - loaded, f"{partition} omitted {sorted(required - loaded)}")
 
 
+def check_tee(target):
+    """Validate the selected B922 vendor payload before release."""
+    source = Path(__file__).resolve().parents[1] / "device/beelink/galilei_b922/tee"
+    stock = ["bin/tee-supplicant", "lib/libamavutils.so", "lib/libsecmem.so",
+             "lib/liboemcrypto_vendor.so"]
+    apps = sorted((source / "lib/teetz").glob("*.ta"))
+    require(len(apps) == 6, "Expected six B922 trusted applications in source")
+    paths = set(target.namelist())
+    for name in stock + [str(p.relative_to(source)) for p in apps]:
+        path = "VENDOR/" + name
+        require(path in paths, f"Missing {path}")
+        require(read(target, path, 16 << 20) == (source / name).read_bytes(),
+                f"Stock TEE file mismatch {path}")
+    for name in ("libteec", "liboemcrypto", "libsecmem_shim"):
+        path = f"VENDOR/lib/{name}.so"
+        require(path in paths, f"Missing {path}")
+        data = read(target, path, 16 << 20)
+        require(len(data) >= 52 and data[:6] == b"\x7fELF\x01\x01"
+                and struct.unpack_from("<HH", data, 16) == (3, 40),
+                f"Expected ARM32 shared library {path}")
+    for name in ("etc/init/tee-supplicant.rc", "apex/com.google.android.widevine.nonupdatable.apex"):
+        path = "VENDOR/" + name
+        require(path in paths and target.getinfo(path).file_size, f"Missing or empty {path}")
+
+
 def check(target, ota, strict=False):
     for archive in (target, ota):
         for name, count in Counter(archive.namelist()).items():
@@ -105,6 +130,7 @@ def check(target, ota, strict=False):
         values = [line.split("=", 1)[1].strip() for line in info if line.startswith(key + "=")]
         require(values == [str(size << 20)], f"Unexpected B922 {key}: {values}")
     check_modules(target)
+    check_tee(target)
     metadata = read(ota, METADATA, 65536).decode().splitlines()
     require("pre-device=galilei_b922" in metadata, "Wrong or missing OTA device")
     script = read(ota, SCRIPT, 4 << 20).decode()

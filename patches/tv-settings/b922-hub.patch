@@ -1,0 +1,155 @@
+diff --git a/Settings/res/values/b922_hub.xml b/Settings/res/values/b922_hub.xml
+new file mode 100644
+index 0000000..97b7751
+--- /dev/null
++++ b/Settings/res/values/b922_hub.xml
+@@ -0,0 +1,15 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="b922_hub_title">Spoofing Hub</string>
++    <string name="b922_hub_summary">Read-only preview · No settings can be changed</string>
++    <string name="b922_hub_integrity">Integrity</string>
++    <string name="b922_hub_identity">Device identity and apps</string>
++    <string name="b922_hub_unavailable">Unavailable in this build</string>
++    <string name="b922_hub_store">TrickyStore</string>
++    <string name="b922_hub_pif">Play Integrity Fix</string>
++    <string name="b922_hub_pixel">Pixel Props</string>
++    <string name="b922_hub_apps">Per-app profiles</string>
++    <string name="b922_hub_tensor">Tensor features</string>
++    <string name="b922_hub_photos">Google Photos</string>
++    <string name="b922_hub_snap">Snapchat</string>
++</resources>
+diff --git a/Settings/res/xml/b922_hub.xml b/Settings/res/xml/b922_hub.xml
+new file mode 100644
+index 0000000..05baf61
+--- /dev/null
++++ b/Settings/res/xml/b922_hub.xml
+@@ -0,0 +1,36 @@
++<?xml version="1.0" encoding="utf-8"?>
++<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
++    android:title="@string/b922_hub_title">
++    <PreferenceCategory android:title="@string/b922_hub_integrity">
++        <Preference
++            android:persistent="false"
++            android:title="@string/b922_hub_store"
++            android:summary="@string/b922_hub_unavailable" />
++        <Preference
++            android:persistent="false"
++            android:title="@string/b922_hub_pif"
++            android:summary="@string/b922_hub_unavailable" />
++    </PreferenceCategory>
++    <PreferenceCategory android:title="@string/b922_hub_identity">
++        <Preference
++            android:persistent="false"
++            android:title="@string/b922_hub_pixel"
++            android:summary="@string/b922_hub_unavailable" />
++        <Preference
++            android:persistent="false"
++            android:title="@string/b922_hub_apps"
++            android:summary="@string/b922_hub_unavailable" />
++        <Preference
++            android:persistent="false"
++            android:title="@string/b922_hub_tensor"
++            android:summary="@string/b922_hub_unavailable" />
++        <Preference
++            android:persistent="false"
++            android:title="@string/b922_hub_photos"
++            android:summary="@string/b922_hub_unavailable" />
++        <Preference
++            android:persistent="false"
++            android:title="@string/b922_hub_snap"
++            android:summary="@string/b922_hub_unavailable" />
++    </PreferenceCategory>
++</PreferenceScreen>
+diff --git a/Settings/res/xml/device.xml b/Settings/res/xml/device.xml
+index 0782efb..1447ffc 100644
+--- a/Settings/res/xml/device.xml
++++ b/Settings/res/xml/device.xml
+@@ -45,6 +45,12 @@
+         android:icon="@drawable/ic_buttons"
+         android:key="button_settings"
+         android:title="@string/system_buttons"/>
++    <Preference
++        android:fragment="com.android.tv.settings.system.B922HubFragment"
++        android:icon="@drawable/ic_info_outline"
++        android:key="b922_hub"
++        android:title="@string/b922_hub_title"
++        android:summary="@string/b922_hub_summary" />
+     <Preference
+         android:fragment="com.android.tv.settings.system.DateTimeFragment"
+         android:icon="@drawable/ic_access_time"
+diff --git a/Settings/res/xml/device_two_panel.xml b/Settings/res/xml/device_two_panel.xml
+index fe7351b..13e9a97 100644
+--- a/Settings/res/xml/device_two_panel.xml
++++ b/Settings/res/xml/device_two_panel.xml
+@@ -50,6 +50,12 @@
+         android:icon="@drawable/ic_buttons"
+         android:key="button_settings"
+         android:title="@string/system_buttons"/>
++    <Preference
++        android:fragment="com.android.tv.settings.system.B922HubFragment"
++        android:icon="@drawable/ic_info_outline"
++        android:key="b922_hub"
++        android:title="@string/b922_hub_title"
++        android:summary="@string/b922_hub_summary" />
+     <Preference
+         android:fragment="com.android.tv.settings.system.DateTimeFragment"
+         android:icon="@drawable/ic_access_time"
+diff --git a/Settings/res/xml/device_vendor.xml b/Settings/res/xml/device_vendor.xml
+index b8062b1..0519067 100644
+--- a/Settings/res/xml/device_vendor.xml
++++ b/Settings/res/xml/device_vendor.xml
+@@ -51,6 +51,12 @@
+         android:icon="@drawable/ic_buttons"
+         android:key="button_settings"
+         android:title="@string/system_buttons"/>
++    <Preference
++        android:fragment="com.android.tv.settings.system.B922HubFragment"
++        android:icon="@drawable/ic_info_outline"
++        android:key="b922_hub"
++        android:title="@string/b922_hub_title"
++        android:summary="@string/b922_hub_summary" />
+     <Preference
+         android:fragment="com.android.tv.settings.device.display.daydream.EnergySaverFragment"
+         android:icon="@drawable/ic_settings_energy_saver"
+diff --git a/Settings/res/xml/device_x.xml b/Settings/res/xml/device_x.xml
+index 1796ada..d909cd3 100644
+--- a/Settings/res/xml/device_x.xml
++++ b/Settings/res/xml/device_x.xml
+@@ -50,6 +50,12 @@
+         android:icon="@drawable/ic_buttons"
+         android:key="button_settings"
+         android:title="@string/system_buttons"/>
++    <Preference
++        android:fragment="com.android.tv.settings.system.B922HubFragment"
++        android:icon="@drawable/ic_info_outline"
++        android:key="b922_hub"
++        android:title="@string/b922_hub_title"
++        android:summary="@string/b922_hub_summary" />
+     <Preference
+         android:fragment="com.android.tv.settings.system.DateTimeFragment"
+         android:icon="@drawable/ic_access_time"
+diff --git a/Settings/src/com/android/tv/settings/system/B922HubFragment.java b/Settings/src/com/android/tv/settings/system/B922HubFragment.java
+new file mode 100644
+index 0000000..0a4fbc3
+--- /dev/null
++++ b/Settings/src/com/android/tv/settings/system/B922HubFragment.java
+@@ -0,0 +1,18 @@
++// SPDX-License-Identifier: Apache-2.0
++package com.android.tv.settings.system;
++
++import android.os.Bundle;
++
++import androidx.annotation.Keep;
++
++import com.android.tv.settings.R;
++import com.android.tv.settings.SettingsPreferenceFragment;
++
++/** Informational TV page with no access to system settings. */
++@Keep
++public final class B922HubFragment extends SettingsPreferenceFragment {
++    @Override
++    public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
++        setPreferencesFromResource(R.xml.b922_hub, rootKey);
++    }
++}

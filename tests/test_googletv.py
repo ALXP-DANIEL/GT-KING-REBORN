@@ -45,6 +45,8 @@ echo "uses-library-not-required:'androidx.window.sidecar'"
                 z.writestr(f"system/product/priv-app/{name}/{name}.apk", apk.getvalue())
             z.writestr("system/product/overlay/ExampleOverlay.apk", apk.getvalue())
             z.writestr("system/product/priv-app/Parent/m/independent/Child.apk", apk.getvalue())
+            z.writestr("system/system_ext/framework/com.android.libraries.tv.tvsystem.jar", b"jar")
+            z.writestr("system/system_ext/etc/permissions/com.android.libraries.tv.tvsystem.xml", b"<permissions/>")
             z.writestr("system/system_ext/etc/permissions/example.xml", b"<permissions/>")
             if extra:
                 z.writestr(extra, b"test")
@@ -106,6 +108,7 @@ echo "$3: warn: unrelated" >&2
         self.assertEqual(mk.count("LOCAL_SDK_VERSION := current"), 2)
         product = (self.pre / "googletv-generated.mk").read_text()
         self.assertNotIn(".apk:", product)
+        self.assertNotIn("com.android.libraries.tv.tvsystem.", product)
         self.assertIn("$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/permissions/example.xml", product)
 
     def test_unreviewed_override_preserves_previous(self):
@@ -174,9 +177,11 @@ echo "$3: warn: unrelated" >&2
 
         marker = self.pre / ".source-sha256"
         marker.unlink()
-        subprocess.run(["python3", helper, top], env=dict(os.environ, WITH_GOOGLETV="false"),
-                       capture_output=True, check=True)
-        self.assertFalse(any(p.is_file() for p in old.parent.rglob("*")))
+        failed = subprocess.run(["python3", helper, top], env=dict(os.environ, WITH_GOOGLETV="false"),
+                                capture_output=True)
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertIn(b".source-sha256", failed.stderr)
+        self.assertTrue((old.parent / ".source-sha256").exists())
         self.assertTrue((top / device / "local.txt").exists())
 
     def test_online_resume_and_failed_force_refresh(self):

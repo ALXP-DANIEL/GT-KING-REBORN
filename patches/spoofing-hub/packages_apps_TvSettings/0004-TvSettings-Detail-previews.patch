@@ -1,0 +1,67 @@
+From d253da57e97b46b8b788814e81ecf397b935d00f Mon Sep 17 00:00:00 2001
+From: MUHAMMAD ALIF DANIEL BIN MOHD HAIRUL HEZZELIN
+ <alifdaniel.personalspace@gmail.com>
+Date: Sun, 20 Dec 2026 04:23:46 +0800
+Subject: [PATCH] TvSettings: Separate device features and complete read-only
+ detail previews
+
+---
+ Settings/res/values/spoofing_hub_strings.xml |  7 +++++++
+ Settings/res/xml/spoofing_hub.xml            | 18 ++++++++++++++++++
+ 2 files changed, 25 insertions(+)
+
+diff --git a/Settings/res/values/spoofing_hub_strings.xml b/Settings/res/values/spoofing_hub_strings.xml
+index aeeb2b3..89574bd 100644
+--- a/Settings/res/values/spoofing_hub_strings.xml
++++ b/Settings/res/values/spoofing_hub_strings.xml
+@@ -49,4 +49,11 @@
+     <string name="hub_close">Close</string>
+     <string name="hub_clear">Clear</string>
+     <string name="hub_reset">Reset</string>
++    <string name="hub_features_title">Device features</string>
++    <string name="hub_preview_store_title">TrickyStore details</string>
++    <string name="hub_preview_store_summary">The full status screen is unavailable on TV.</string>
++    <string name="hub_preview_integrity_title">Play Integrity Fix details</string>
++    <string name="hub_preview_integrity_summary">The detailed configuration screen is unavailable on TV.</string>
++    <string name="hub_preview_pixel_title">Pixel Props details</string>
++    <string name="hub_preview_pixel_summary">The individual options screen is unavailable on TV.</string>
+ </resources>
+diff --git a/Settings/res/xml/spoofing_hub.xml b/Settings/res/xml/spoofing_hub.xml
+index a60f6d3..dd0c453 100644
+--- a/Settings/res/xml/spoofing_hub.xml
++++ b/Settings/res/xml/spoofing_hub.xml
+@@ -36,6 +36,9 @@
+             android:title="@string/spoofing_per_app_title"
+             android:summary="@string/spoofing_per_app_summary"
+             android:defaultValue="false" />
++    </PreferenceCategory>
++
++    <PreferenceCategory android:title="@string/hub_features_title">
+         <SwitchPreference
+             android:persistent="false"
+             android:key="pi_tensor_spoof"
+@@ -63,6 +66,21 @@
+     <PreferenceCategory
+         android:key="hub_previews"
+         android:title="@string/hub_previews_title">
++        <Preference
++            android:key="hub_preview_store"
++            android:persistent="false"
++            android:title="@string/hub_preview_store_title"
++            android:summary="@string/hub_preview_store_summary" />
++        <Preference
++            android:key="hub_preview_integrity"
++            android:persistent="false"
++            android:title="@string/hub_preview_integrity_title"
++            android:summary="@string/hub_preview_integrity_summary" />
++        <Preference
++            android:key="hub_preview_pixel"
++            android:persistent="false"
++            android:title="@string/hub_preview_pixel_title"
++            android:summary="@string/hub_preview_pixel_summary" />
+         <Preference
+             android:key="hub_preview_apps"
+             android:persistent="false"
+-- 
+2.54.0 (Apple Git-157)
+

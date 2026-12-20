@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Install GT-King sources without deleting other files in a LineageOS tree."""
 import filecmp
-import os
 from pathlib import Path
 import shutil
 import sys
@@ -16,20 +15,14 @@ PREBUILT = DEVICE / "googletv/prebuilt"
 
 
 def inputs():
-    google = os.environ.get("WITH_GOOGLETV", "true")
-    if google not in ("true", "false"):
-        raise SystemExit("WITH_GOOGLETV must be true or false")
     for source, target in ((DEVICE, DEVICE), (KERNEL, PLATFORM / "beelink" / KERNEL.name)):
         for path in sorted((ROOT / source).rglob("*")):
             rel = path.relative_to(ROOT / source)
             if any(part.startswith(".") or part == "__pycache__" for part in rel.parts):
                 continue
-            if google == "false" and ROOT / PREBUILT in path.parents:
-                continue
             if path.is_file():
                 yield path, target / rel
-    if google == "true":
-        yield ROOT / PREBUILT / ".source-sha256", PREBUILT / ".source-sha256"
+    yield ROOT / PREBUILT / ".source-sha256", PREBUILT / ".source-sha256"
     for helper in ("make-b922-multidtb.py", "prepare-radio.py", "patch-b922-bl33-env.py", "hook.py", "b922_sparse.py"):
         yield ROOT / "scripts" / helper, DEVICE / "build" / helper
     for path in sorted((ROOT / KERNEL / "dts").glob("*.dts*")):

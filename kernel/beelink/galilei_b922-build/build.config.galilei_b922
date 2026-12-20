@@ -11,10 +11,6 @@ DEFCONFIG=amlogic_gki_defconfig
 
 function pre_defconfig_cmds() {
 	KCONFIG_DEFCONFIG=${KERNEL_DIR}/arch/arm64/configs/${DEFCONFIG}
-	EXTRA_FRAGS=""
-	if [ -f "${ROOT_DIR}/${KERNEL_DIR}/drivers/kernelsu/Kconfig" ]; then
-		EXTRA_FRAGS="${ROOT_DIR}/${KERNEL_DIR}/../../beelink/galilei_b922-build/ksu.fragment"
-	fi
 	KCONFIG_CONFIG=${KCONFIG_DEFCONFIG} ${ROOT_DIR}/${KERNEL_DIR}/scripts/kconfig/merge_config.sh -m -r \
 			${ROOT_DIR}/${KERNEL_DIR}/arch/arm64/configs/gki_defconfig \
 			${ROOT_DIR}/${KERNEL_DIR}/../common_drivers/arch/arm64/configs/amlogic_gki.fragment \
@@ -22,15 +18,21 @@ function pre_defconfig_cmds() {
 			${ROOT_DIR}/${KERNEL_DIR}/../common_drivers/arch/arm64/configs/amlogic_gki.debug \
 			${ROOT_DIR}/${KERNEL_DIR}/../common_drivers/arch/arm64/configs/amlogic_upgrade_u.defconfig \
 			${ROOT_DIR}/${KERNEL_DIR}/../common_drivers/arch/arm64/configs/amlogic_common.defconfig \
-			${ROOT_DIR}/${KERNEL_DIR}/../common_drivers/arch/arm64/configs/amlogic_g12.fragment \
-			${EXTRA_FRAGS}
+			${ROOT_DIR}/${KERNEL_DIR}/../common_drivers/arch/arm64/configs/amlogic_g12.fragment
 	# The generic G12 fragment disables the board's external I2C clock.
 	"${ROOT_DIR}/${KERNEL_DIR}/scripts/config" --file "${KCONFIG_DEFCONFIG}" -m RTC_DRV_HYM8563
+	# Set these in the generated defconfig so Kleaf needs no external fragment.
+	"${ROOT_DIR}/${KERNEL_DIR}/scripts/config" --file "${KCONFIG_DEFCONFIG}" \
+		-e KPROBES -e KPROBE_EVENTS -e OVERLAY_FS -e EXT4_FS -e KSU
 }
 export -f pre_defconfig_cmds
 PRE_DEFCONFIG_CMDS=pre_defconfig_cmds
 
 function post_defconfig_cmds() {
+	grep -qx 'CONFIG_KSU=y' "${OUT_DIR}/.config" || {
+		echo "B922 requires built-in KernelSU-Next" >&2
+		return 1
+	}
 	rm -f ${ROOT_DIR}/${KERNEL_DIR}/arch/arm64/configs/${DEFCONFIG}
 }
 export -f post_defconfig_cmds

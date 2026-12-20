@@ -49,3 +49,22 @@ demonstrates hardware key protection, Widevine L1 or any integrity verdict.
   denied access, slow providers and cancellation. Inspect logs for privacy.
 - Verify that failed writes cannot leave misleading switch states or success
   messages. Confirm the device reports the actual security level of its keys.
+
+## TV preview shell
+
+The third TV patch groups app overrides and adds read-only previews for
+per-app profiles and Tensor app selection. On a remote, press Select to
+open a description and Back or Close to return. The existing switches
+remain separate. Clear and Reset confirmations still focus Cancel.
+
+To add another preview, put a plain Preference under `hub_previews` in
+`spoofing_hub.xml`. Give it a unique key, a localized title and summary,
+and set `android:persistent="false"`. The fragment binds each row to the
+same informational dialog. Keep actions and switches outside this group.
+
+The fourth TV patch separates device features and adds informational rows
+for TrickyStore, Play Integrity Fix and Pixel Props. Together the five
+previews correspond to the five detail destinations in the
+[Evolver cnb screen](https://github.com/Evolution-X/packages_apps_Evolver/blob/cnb/src/org/evolution/settings/fragments/miscellaneous/Spoofing.kt).
+Each opens a Close-only dialog. The TV layout retains the existing Photos
+and Snapchat switches regardless of installed apps.

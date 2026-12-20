@@ -79,11 +79,11 @@ BOARD_PRODUCTIMAGE_FILE_SYSTEM_TYPE := ext4
 all:
 	@echo $(foreach p,SYSTEM SYSTEM_EXT PRODUCT,$(BOARD_$(p)IMAGE_FILE_SYSTEM_TYPE)) $(BOARD_PRODUCTIMAGE_PARTITION_RESERVED_SIZE)
 """)
-            for flag, expected in (("true", "erofs erofs erofs"), ("false", "ext4 ext4 ext4 485000000")):
+            for flag in ("true", "false"):
                 actual = subprocess.check_output(["make", "WITH_GOOGLETV=" + flag], cwd=top, text=True)
-                self.assertEqual(actual.strip(), expected)
+                self.assertEqual(actual.strip(), "erofs erofs erofs")
 
-    def test_product_switches(self):
+    def test_fixed_product(self):
         with tempfile.TemporaryDirectory() as path:
             top = Path(path)
             for stack in ("libbt", "wlan/bcmdhd"):
@@ -105,12 +105,12 @@ all:
                 if not tee:
                     args.append("B922_WITH_TEE=false")
                 output = subprocess.check_output(args, cwd=top, env=env, text=True)
-                self.assertEqual(output.split()[0], str(tee).lower())
-                self.assertEqual("b922_tee_supplicant" in output, tee)
-                self.assertEqual("googletv.mk" in output, google)
+                self.assertEqual(output.split()[0], "true")
+                self.assertIn("b922_tee_supplicant", output)
+                self.assertIn("googletv.mk", output)
                 self.assertIn("g12-common/g12.mk", output)
 
-    def test_build_without_radio(self):
+    def test_full_build_requires_radio(self):
         with tempfile.TemporaryDirectory() as path:
             build = Path(path) / "build"
             build.mkdir()
@@ -127,8 +127,8 @@ all:
             self.assertNotIn(b"targets=", missing.stdout)
 
             # Exercise the real wrapper with two local fixtures in place of the proprietary bytes.
-            scripts = Path(path) / "scripts"
-            scripts.mkdir()
+            scripts = Path(path) / "source/scripts"
+            scripts.mkdir(parents=True)
             for script in ("build-b922.sh", "prepare-radio.py", "patch-adservices-visibility.py"):
                 shutil.copy(ROOT / "scripts" / script, scripts)
             cmd = ["bash", scripts / "build-b922.sh"]
@@ -152,8 +152,36 @@ all:
             self.assertIn(b"factory firmware", stale.stderr)
             self.assertNotIn(b"targets=", stale.stdout)
             rules.write_text("# no radio dependencies")
+            missing = subprocess.run(cmd + ["build"], env=env, capture_output=True)
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertNotIn(b"targets=", missing.stdout)
+            (scripts / "prepare-radio.py").write_text(
+                "import sys\nassert sys.argv[1:] == ['--check', " + repr(str(vendor / "radio")) + "]\n")
+            (scripts / "install-tv-preview.sh").write_text('echo preview-installed')
+            (scripts / "setup-ksu-next.sh").write_text("echo ksu-ready")
+            config = Path("galilei_b922-build/build.config.galilei_b922")
+            for base in (scripts.parent / "kernel/beelink", Path(path) / "kernel/platform/kernel-5.15/vendor/beelink"):
+                (base / config).parent.mkdir(parents=True)
+                shutil.copy(ROOT / "kernel/beelink" / config, base / config)
+            board = Path(path) / DEVICE.relative_to(ROOT)
+            (board / "googletv/prebuilt").mkdir(parents=True)
+            source_board = scripts.parent / DEVICE.relative_to(ROOT)
+            (source_board / "googletv").mkdir(parents=True)
+            for file in ("device.mk", "BoardConfig.mk", "googletv/googletv.mk"):
+                shutil.copy(DEVICE / file, source_board / file)
+                shutil.copy(DEVICE / file, board / file)
+            absent = subprocess.run(cmd + ["build"], env=env, capture_output=True)
+            self.assertNotEqual(absent.returncode, 0)
+            self.assertIn(b"Missing Google TV payload", absent.stderr)
+            (board / "googletv/prebuilt/googletv-generated.mk").write_text("# fixture")
             result = subprocess.run(cmd + ["build"], env=env, capture_output=True, check=True)
-            self.assertIn(b"targets=bacon\n", result.stdout)
+            self.assertIn(b"ksu-ready", result.stdout)
+            self.assertIn(b"preview-installed", result.stdout)
+            self.assertIn(b"targets=bacon aml_install aml_upgrade\n", result.stdout)
+            (board / "device.mk").write_text("# old product")
+            stale = subprocess.run(cmd + ["build"], env=env, capture_output=True)
+            self.assertNotEqual(stale.returncode, 0)
+            self.assertIn(b"stale", stale.stderr)
             factory = subprocess.run(cmd + ["factory"], env=env, capture_output=True)
             self.assertNotEqual(factory.returncode, 0)
             self.assertNotIn(b"targets=", factory.stdout)
@@ -176,20 +204,32 @@ all:
                 file = platform / name
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.touch()
-            # Catch any attempt to run Git, even if the caller ignores its exit status.
-            git = top / "git"
-            git.write_text('#!/bin/sh\ntouch "$TOP/git-called"\nexit 1\n')
-            git.chmod(0o755)
-            env = dict(os.environ, TOP=path, WITH_GOOGLETV="false", WITH_KSU="false",
-                       PATH=path + os.pathsep + os.environ["PATH"])
-            command = ["bash", ROOT / "scripts/build-b922.sh", "setup"]
+            # Offline source fixture. The Google TV download has separate archive tests.
+            src = top / "source"
+            shutil.copytree(ROOT / "scripts", src / "scripts")
+            shutil.copytree(ROOT / "local_manifests", src / "local_manifests")
+            shutil.copytree(ROOT / "kernel", src / "kernel")
+            shutil.copytree(DEVICE, src / DEVICE.relative_to(ROOT), ignore=shutil.ignore_patterns("prebuilt"))
+            (src / "scripts/fetch-googletv.sh").write_text(
+                'cd "$(dirname "$0")/../device/beelink/galilei_b922/googletv"\n'
+                'mkdir -p prebuilt && echo fixture > prebuilt/.source-sha256\n')
+            (src / "scripts/setup-ksu-next.sh").write_text('touch "$TOP/ksu-ready"')
+            (src / "scripts/install-tv-preview.sh").write_text('touch "$TOP/preview-installed"')
+            bp = top / "packages/modules/AdServices/adservices/framework/Android.bp"
+            bp.parent.mkdir(parents=True)
+            bp.write_text('java_library {\n    name: "android.ext.adservices",\n'
+                          '    visibility: [\n    ],\n}\n')
+            env = dict(os.environ, TOP=path, WITH_GOOGLETV="false")
+            command = ["bash", src / "scripts/build-b922.sh", "setup"]
             subprocess.run(command, env=env, capture_output=True, check=True)
             inode = manifest.stat().st_ino
             subprocess.run(command, env=env, capture_output=True, check=True)
             self.assertEqual(manifest.stat().st_ino, inode)
             backups = list(repo.glob("b922-backup-*/galilei_b922.xml"))
             self.assertEqual([f.read_text() for f in backups], ["<manifest><!--local--></manifest>"])
-            self.assertFalse((top / "git-called").exists())
+            self.assertTrue((top / "ksu-ready").exists())
+            self.assertTrue((top / "preview-installed").exists())
+            self.assertTrue((top / DEVICE.relative_to(ROOT) / "googletv/prebuilt/.source-sha256").exists())
             self.assertTrue((top / DEVICE.relative_to(ROOT) / "build/prepare-radio.py").exists())
             manifest.unlink()
             manifest.symlink_to(snippet)
@@ -315,6 +355,35 @@ class FactoryTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Factory images"):
                 self.ota_script({**images, name + ".img": b"bad"}, True)
 
+    def packaged_tee(self):
+        root = DEVICE / "tee"
+        files = {"VENDOR/" + str(path.relative_to(root)): path.read_bytes()
+                 for pattern in ("lib/*.so", "bin/*", "lib/teetz/*.ta", "etc/init/*.rc")
+                 for path in root.glob(pattern)}
+        for name in ("libteec", "liboemcrypto", "libsecmem_shim"):
+            files[f"VENDOR/lib/{name}.so"] = files["VENDOR/lib/libsecmem.so"]
+        files["VENDOR/apex/com.google.android.widevine.nonupdatable.apex"] = b"apex"
+        return files
+
+    def test_required_tee(self):
+        check = runpy.run_path(str(ROOT / "scripts/check-b922-release.py"))["check_tee"]
+        path = self.root / "tee.zip"
+        for files, error in [
+            (self.packaged_tee(), None),
+            ({}, "Missing"),
+            ({**self.packaged_tee(), "VENDOR/lib/libteec.so": b"wrong"}, "ARM32"),
+            ({**self.packaged_tee(), "VENDOR/lib/libsecmem.so": b"wrong"}, "mismatch"),
+        ]:
+            with ZipFile(path, "w") as archive:
+                for name, data in files.items():
+                    archive.writestr(name, data)
+            with ZipFile(path) as archive:
+                if error:
+                    with self.assertRaisesRegex(ValueError, error):
+                        check(archive)
+                else:
+                    check(archive)
+
     def test_release_archives(self):
         target = self.root / "target.zip"
         ota = self.root / "ota.zip"
@@ -337,7 +406,7 @@ class FactoryTest(unittest.TestCase):
             with ZipFile(target, "w") as archive:
                 for name, data in images.items():
                     archive.writestr(("RADIO/" if name == "dtb.img" else "IMAGES/") + name, data)
-                for name, data in {**self.packaged_modules(), **extra}.items():
+                for name, data in {**self.packaged_modules(), **self.packaged_tee(), **extra}.items():
                     archive.writestr(name, data)
             with ZipFile(ota, "w") as archive:
                 files = {**images, metadata: "pre-device=galilei_b922", script: refs, **change}

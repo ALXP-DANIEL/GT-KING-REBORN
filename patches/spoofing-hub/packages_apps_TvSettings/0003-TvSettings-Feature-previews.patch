@@ -1,0 +1,161 @@
+From f9081728198b0d990106ea627e3bfd3ee584fbb1 Mon Sep 17 00:00:00 2001
+From: MUHAMMAD ALIF DANIEL BIN MOHD HAIRUL HEZZELIN
+ <alifdaniel.personalspace@gmail.com>
+Date: Sun, 20 Dec 2026 04:22:00 +0800
+Subject: [PATCH] TvSettings: Group app controls and add reusable read-only
+ feature previews
+
+---
+ Settings/res/values/spoofing_hub_strings.xml  | 14 ++++++++--
+ Settings/res/xml/spoofing_hub.xml             | 19 +++++++++++++
+ .../settings/system/SpoofingHubFragment.java  | 27 ++++++++++++++++---
+ 3 files changed, 54 insertions(+), 6 deletions(-)
+
+diff --git a/Settings/res/values/spoofing_hub_strings.xml b/Settings/res/values/spoofing_hub_strings.xml
+index fced5a8..aeeb2b3 100644
+--- a/Settings/res/values/spoofing_hub_strings.xml
++++ b/Settings/res/values/spoofing_hub_strings.xml
+@@ -14,7 +14,7 @@
+     <string name="spoofing_pif_import_title">Import PIF Config (JSON)</string>
+     <string name="spoofing_pif_not_loaded">Default PIF active (select to import JSON)</string>
+ 
+-    <string name="spoofing_identity_category">Device Identity &amp; Apps</string>
++    <string name="spoofing_identity_category">Device identity</string>
+     <string name="spoofing_pixel_props_title">Pixel Props</string>
+     <string name="spoofing_pixel_props_summary">Spoof Google apps as certified Pixel devices</string>
+     <string name="spoofing_per_app_title">Per-App Device Spoofing</string>
+@@ -30,7 +30,7 @@
+     <string name="spoofing_keybox_clear_title">Clear Imported Keybox</string>
+     <string name="spoofing_keybox_clear_summary">Remove user-imported keybox XML</string>
+     <string name="spoofing_reset_title">Reset Spoofing Defaults</string>
+-    <string name="spoofing_reset_summary">Restore default Integrity and Spoofing Hub settings</string>
++    <string name="spoofing_reset_summary">Reset all seven switches and keep imported files</string>
+ 
+     <string name="spoofing_import_success">Imported successfully</string>
+     <string name="spoofing_import_failed">Import failed</string>
+@@ -39,4 +39,14 @@
+     <string name="spoofing_confirm_clear">Remove the imported keybox? This cannot be undone.</string>
+     <string name="spoofing_confirm_reset">Restore the seven switches to their defaults? Imported files will be kept.</string>
+     <string name="spoofing_clear_failed">Could not clear imported data</string>
++    <string name="spoofing_apps_category">App overrides</string>
++    <string name="hub_previews_title">Feature previews</string>
++    <string name="hub_preview_apps_title">Per-app profiles</string>
++    <string name="hub_preview_apps_summary">The profile editor is unavailable in this build.</string>
++    <string name="hub_preview_tensor_title">Tensor app selection</string>
++    <string name="hub_preview_tensor_summary">The app selector is unavailable in this build.</string>
++    <string name="hub_preview_message">%1$s\n\nThis preview cannot change your settings.</string>
++    <string name="hub_close">Close</string>
++    <string name="hub_clear">Clear</string>
++    <string name="hub_reset">Reset</string>
+ </resources>
+diff --git a/Settings/res/xml/spoofing_hub.xml b/Settings/res/xml/spoofing_hub.xml
+index 1afdfd4..a60f6d3 100644
+--- a/Settings/res/xml/spoofing_hub.xml
++++ b/Settings/res/xml/spoofing_hub.xml
+@@ -42,6 +42,9 @@
+             android:title="@string/spoofing_tensor_title"
+             android:summary="@string/spoofing_tensor_summary"
+             android:defaultValue="false" />
++    </PreferenceCategory>
++
++    <PreferenceCategory android:title="@string/spoofing_apps_category">
+         <SwitchPreference
+             android:persistent="false"
+             android:key="pi_photos_spoof"
+@@ -56,6 +59,22 @@
+             android:defaultValue="false" />
+     </PreferenceCategory>
+ 
++    <!-- Preview rows are informational only. Give each a unique key and summary. -->
++    <PreferenceCategory
++        android:key="hub_previews"
++        android:title="@string/hub_previews_title">
++        <Preference
++            android:key="hub_preview_apps"
++            android:persistent="false"
++            android:title="@string/hub_preview_apps_title"
++            android:summary="@string/hub_preview_apps_summary" />
++        <Preference
++            android:key="hub_preview_tensor"
++            android:persistent="false"
++            android:title="@string/hub_preview_tensor_title"
++            android:summary="@string/hub_preview_tensor_summary" />
++    </PreferenceCategory>
++
+     <PreferenceCategory android:title="@string/spoofing_actions_category">
+         <Preference
+             android:key="spoof_keybox_clear"
+diff --git a/Settings/src/com/android/tv/settings/system/SpoofingHubFragment.java b/Settings/src/com/android/tv/settings/system/SpoofingHubFragment.java
+index 58439c0..f02a939 100644
+--- a/Settings/src/com/android/tv/settings/system/SpoofingHubFragment.java
++++ b/Settings/src/com/android/tv/settings/system/SpoofingHubFragment.java
+@@ -31,6 +31,7 @@ import android.widget.Toast;
+ 
+ import androidx.annotation.Keep;
+ import androidx.preference.Preference;
++import androidx.preference.PreferenceCategory;
+ import androidx.preference.SwitchPreference;
+ 
+ import com.android.tv.settings.R;
+@@ -70,6 +71,13 @@ public class SpoofingHubFragment extends SettingsPreferenceFragment {
+     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
+         setPreferencesFromResource(R.xml.spoofing_hub, null);
+ 
++        PreferenceCategory previews = findPreference("hub_previews");
++        if (previews != null) {
++            for (int i = 0; i < previews.getPreferenceCount(); i++) {
++                previews.getPreference(i).setOnPreferenceClickListener(this::showPreview);
++            }
++        }
++
+         mKeyboxImportPref = findPreference(KEY_KEYBOX_IMPORT);
+         if (mKeyboxImportPref != null) {
+             mKeyboxImportPref.setOnPreferenceClickListener(p -> {
+@@ -90,7 +98,7 @@ public class SpoofingHubFragment extends SettingsPreferenceFragment {
+         if (clearKeybox != null) {
+             clearKeybox.setOnPreferenceClickListener(p -> {
+                 confirm(R.string.spoofing_keybox_clear_title, R.string.spoofing_confirm_clear,
+-                        this::clearImportedData);
++                        R.string.hub_clear, this::clearImportedData);
+                 return true;
+             });
+         }
+@@ -99,7 +107,7 @@ public class SpoofingHubFragment extends SettingsPreferenceFragment {
+         if (resetPref != null) {
+             resetPref.setOnPreferenceClickListener(p -> {
+                 confirm(R.string.spoofing_reset_title, R.string.spoofing_confirm_reset,
+-                        this::resetDefaults);
++                        R.string.hub_reset, this::resetDefaults);
+                 return true;
+             });
+         }
+@@ -119,13 +127,24 @@ public class SpoofingHubFragment extends SettingsPreferenceFragment {
+         refreshSummaries();
+     }
+ 
+-    private void confirm(int title, int message, Runnable action) {
++    private boolean showPreview(Preference row) {
++        if (mConfirmation != null) mConfirmation.dismiss();
++        mConfirmation = new AlertDialog.Builder(requireContext())
++                .setTitle(row.getTitle())
++                .setMessage(getString(R.string.hub_preview_message, row.getSummary()))
++                .setNegativeButton(R.string.hub_close, null)
++                .show();
++        mConfirmation.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus();
++        return true;
++    }
++
++    private void confirm(int title, int message, int label, Runnable action) {
+         if (mConfirmation != null) mConfirmation.dismiss();
+         mConfirmation = new AlertDialog.Builder(requireContext())
+                 .setTitle(title)
+                 .setMessage(message)
+                 .setNegativeButton(android.R.string.cancel, null)
+-                .setPositiveButton(android.R.string.ok, (dialog, which) -> action.run())
++                .setPositiveButton(label, (dialog, which) -> action.run())
+                 .show();
+         mConfirmation.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus();
+     }
+-- 
+2.54.0 (Apple Git-157)
+
